@@ -1,0 +1,91 @@
+@extends('layouts.client')
+
+@section('title', 'Sản phẩm - BeautyShop')
+
+@section('content')
+
+<!-- TIÊU ĐỀ TRANG SHOP -->
+<div class="text-center mb-12">
+    <h1 class="text-5xl font-extrabold text-gray-800 mb-4">Tất cả sản phẩm</h1>
+    <p class="text-xl text-gray-600">Khám phá bộ sưu tập mỹ phẩm chính hãng tốt nhất 2025</p>
+</div>
+
+<!-- FORM TÌM KIẾM & LỌC -->
+<form method="GET" action="{{ route('shop') }}" class="bg-white rounded-2xl shadow-lg p-8 mb-12">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- TÌM KIẾM THEO TỪ KHÓA -->
+        <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2">Tìm kiếm sản phẩm</label>
+            <input type="text" name="keyword" value="{{ request('keyword') }}" 
+                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                   placeholder="Nhập tên sản phẩm...">
+        </div>
+
+        <!-- LỌC DANH MỤC -->
+        <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2">Danh mục</label>
+            <select name="category" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <option value="">Tất cả danh mục</option>
+                @foreach($categories as $c)
+                    <option value="{{ $c->id }}" {{ request('category') == $c->id ? 'selected' : '' }}>
+                        {{ $c->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- LỌC THƯƠNG HIỆU -->
+        <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2">Thương hiệu</label>
+            <select name="brand" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <option value="">Tất cả thương hiệu</option>
+                @foreach($brands as $b)
+                    <option value="{{ $b->id }}" {{ request('brand') == $b->id ? 'selected' : '' }}>
+                        {{ $b->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <!-- NÚT LỌC -->
+        <div class="flex items-end">
+            <button type="submit" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg transition shadow-lg">
+                <i class="fas fa-search mr-2"></i> Tìm kiếm & Lọc
+            </button>
+        </div>
+    </div>
+
+    <!-- NÚT XÓA LỌC (nếu đang có lọc) -->
+    @if(request()->hasAny(['keyword', 'category', 'brand']))
+        <div class="mt-6 text-center">
+            <a href="{{ route('shop') }}" class="text-pink-600 hover:underline font-medium">
+                <i class="fas fa-times mr-1"></i> Xóa bộ lọc
+            </a>
+        </div>
+    @endif
+</form>
+
+<!-- KẾT QUẢ SẢN PHẨM -->
+<div class="mb-8 text-right text-gray-600">
+    <span class="font-medium">Hiển thị {{ $products->firstItem() }} - {{ $products->lastItem() }} trong tổng số {{ $products->total() }} sản phẩm</span>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 mb-16">
+    @forelse($products as $product)
+        @include('client.components.product-card', ['product' => $product])
+    @empty
+        <div class="col-span-full text-center py-16">
+            <p class="text-2xl text-gray-600 mb-6">Không tìm thấy sản phẩm nào phù hợp 😔</p>
+            <a href="{{ route('shop') }}" class="bg-pink-600 hover:bg-pink-700 text-white font-bold px-8 py-4 rounded-full transition shadow-lg">
+                Xem tất cả sản phẩm
+            </a>
+        </div>
+    @endforelse
+</div>
+
+<!-- PHÂN TRANG ĐẸP -->
+<div class="flex justify-center">
+{{ $products->appends(request()->query())->links('pagination::tailwind') }}
+</div>
+
+@endsection
