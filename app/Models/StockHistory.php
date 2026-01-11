@@ -8,7 +8,9 @@ class StockHistory extends Model
 {
     protected $table = 'stock_history';
 
-    public $timestamps = false; // ✅ QUAN TRỌNG
+    // Bảng CÓ created_at, KHÔNG có updated_at
+    public $timestamps = true;
+    const UPDATED_AT = null;
 
     protected $fillable = [
         'product_id',
@@ -19,6 +21,7 @@ class StockHistory extends Model
         'batch_number',
         'expiry_date',
         'note',
+        'created_by'
     ];
 
     protected $casts = [
@@ -27,8 +30,15 @@ class StockHistory extends Model
         'expiry_date'     => 'date',
     ];
 
+    /* ================= RELATIONS ================= */
+
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

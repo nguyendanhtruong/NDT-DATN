@@ -16,4 +16,9 @@ class Supplier extends Model
         'note',
         'status'
     ];
+
+    public function purchaseOrders()
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
 }

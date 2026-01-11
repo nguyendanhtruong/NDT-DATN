@@ -8,14 +8,14 @@
     ✏️ Cập nhật sản phẩm
 </h1>
 
-{{-- THÔNG BÁO --}}
+{{-- ================= THÔNG BÁO ================= --}}
 @if(session('success'))
     <div class="bg-green-100 text-green-700 p-4 rounded-xl mb-6">
         {{ session('success') }}
     </div>
 @endif
 
-{{-- LỖI --}}
+{{-- ================= LỖI ================= --}}
 @if ($errors->any())
     <div class="bg-red-100 border border-red-400 text-red-700 p-4 rounded-xl mb-6">
         <ul class="list-disc pl-5">
@@ -26,6 +26,7 @@
     </div>
 @endif
 
+{{-- ================= FORM CẬP NHẬT ================= --}}
 <form method="POST"
       action="{{ route('admin.products.update', $product->id) }}"
       enctype="multipart/form-data"
@@ -110,37 +111,10 @@
     {{-- ẢNH CHÍNH --}}
     <div>
         <label class="block font-bold mb-2">Ảnh chính</label>
-        <div class="flex items-center gap-6 mt-2">
+        <div class="flex items-center gap-6">
             <img src="{{ $product->image_url }}"
                  class="w-32 h-32 object-cover rounded-xl border">
             <input type="file" name="image" accept="image/*">
-        </div>
-    </div>
-
-    {{-- ẢNH PHỤ --}}
-    <div>
-        <label class="block font-bold mb-2">Ảnh phụ hiện tại</label>
-
-        <div class="flex flex-wrap gap-4 mt-3">
-            @foreach($product->images as $img)
-                <div class="relative">
-                    <img src="{{ asset('uploads/products/gallery/'.$img->image) }}"
-                         class="w-24 h-24 object-cover rounded border">
-
-                    {{-- XOÁ ẢNH PHỤ --}}
-                    <form method="POST"
-                          action="{{ route('admin.products.images.destroy', $img->id) }}"
-                          class="absolute -top-2 -right-2">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit"
-                                onclick="return confirm('Xóa ảnh này?')"
-                                class="bg-red-600 text-white text-xs px-2 py-1 rounded-full">
-                            ✕
-                        </button>
-                    </form>
-                </div>
-            @endforeach
         </div>
     </div>
 
@@ -148,6 +122,22 @@
     <div>
         <label class="block font-bold mb-2">Thêm ảnh phụ mới</label>
         <input type="file" name="gallery[]" multiple accept="image/*">
+    </div>
+
+    {{-- 🔥 MÔ TẢ NGẮN --}}
+    <div>
+        <label class="block font-bold mb-2">Mô tả ngắn</label>
+        <textarea name="short_description"
+                  rows="3"
+                  class="w-full border rounded-xl p-4">{{ old('short_description', $product->short_description) }}</textarea>
+    </div>
+
+    {{-- 🔥 MÔ TẢ CHI TIẾT --}}
+    <div>
+        <label class="block font-bold mb-2">Mô tả chi tiết</label>
+        <textarea name="description"
+                  rows="6"
+                  class="w-full border rounded-xl p-4">{{ old('description', $product->description) }}</textarea>
     </div>
 
     {{-- TRẠNG THÁI --}}
@@ -164,7 +154,8 @@
 
     {{-- BUTTON --}}
     <div class="flex gap-4">
-        <button class="bg-pink-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-pink-700">
+        <button type="submit"
+                class="bg-pink-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-pink-700">
             💾 Lưu thay đổi
         </button>
 
@@ -175,5 +166,30 @@
     </div>
 
 </form>
+
+{{-- ================= ẢNH PHỤ HIỆN TẠI ================= --}}
+<div class="bg-white p-8 rounded-3xl shadow-xl mt-10">
+    <h2 class="text-xl font-bold mb-4">Ảnh phụ hiện tại</h2>
+
+    <div class="flex flex-wrap gap-4">
+        @foreach($product->images as $img)
+            <div class="relative">
+                <img src="{{ asset('uploads/products/gallery/'.$img->image) }}"
+                     class="w-24 h-24 object-cover rounded border">
+
+                <form method="POST"
+                      action="{{ route('admin.products.images.destroy', $img->id) }}"
+                      class="absolute -top-2 -right-2">
+                    @csrf
+                    @method('DELETE')
+                    <button onclick="return confirm('Xóa ảnh này?')"
+                            class="bg-red-600 text-white text-xs px-2 py-1 rounded-full">
+                        ✕
+                    </button>
+                </form>
+            </div>
+        @endforeach
+    </div>
+</div>
 
 @endsection

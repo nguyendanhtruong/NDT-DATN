@@ -1,61 +1,59 @@
 @extends('admin.layouts.admin')
-@section('title','Quản lý Slider')
+
+@section('title','Slider')
 
 @section('content')
-<div class="p-6">
-    <div class="flex justify-between mb-6">
-        <h1 class="text-3xl font-bold">Slider</h1>
-        <a href="{{ route('admin.sliders.create') }}"
-           class="bg-pink-600 text-white px-5 py-2 rounded">
-            + Thêm slider
-        </a>
+<h1 class="text-2xl font-bold mb-6">📸 Quản lý Slider</h1>
+
+@if(session('success'))
+    <div class="bg-green-100 text-green-700 p-3 rounded mb-4">
+        {{ session('success') }}
     </div>
+@endif
 
-    @if(session('success'))
-        <div class="bg-green-100 text-green-700 p-3 mb-4 rounded">
-            {{ session('success') }}
-        </div>
-    @endif
+<a href="{{ route('admin.sliders.create') }}"
+   class="bg-pink-600 text-white px-4 py-2 rounded mb-4 inline-block">
+    ➕ Thêm slider
+</a>
 
-    <table class="w-full bg-white shadow rounded">
-        <thead class="bg-pink-600 text-white">
-            <tr>
-                <th class="p-3">Ảnh</th>
-                <th>Tiêu đề</th>
-                <th>Thứ tự</th>
-                <th>Trạng thái</th>
-                <th>Hành động</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($sliders as $s)
-            <tr class="text-center border-b">
-                <td class="p-3">
-                    <img src="{{ $s->image_url }}" class="w-32 mx-auto rounded">
-                </td>
-                <td>{{ $s->title }}</td>
-                <td>{{ $s->sort_order }}</td>
-                <td>
-                    {!! $s->status
-                        ? '<span class="text-green-600 font-bold">Hiện</span>'
-                        : '<span class="text-red-600 font-bold">Ẩn</span>' !!}
-                </td>
-                <td class="space-x-2">
-                    <a href="{{ route('admin.sliders.edit',$s) }}"
-                       class="bg-blue-600 text-white px-3 py-1 rounded text-sm">Sửa</a>
+<table class="w-full bg-white rounded shadow">
+    <thead>
+        <tr class="bg-gray-100 text-left">
+            <th class="p-3">Ảnh</th>
+            <th>Tiêu đề</th>
+            <th>Thứ tự</th>
+            <th>Trạng thái</th>
+            <th width="150">Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach($sliders as $slider)
+        <tr class="border-t">
+            <td class="p-3">
+                <img src="{{ asset('storage/'.$slider->image) }}" class="w-32 rounded">
+            </td>
+            <td>{{ $slider->title }}</td>
+            <td>{{ $slider->sort_order }}</td>
+            <td>
+                {!! $slider->status
+                    ? '<span class="text-green-600">Hiển thị</span>'
+                    : '<span class="text-gray-400">Ẩn</span>' !!}
+            </td>
+            <td>
+                <a href="{{ route('admin.sliders.edit',$slider->id) }}"
+                   class="text-blue-600">Sửa</a>
 
-                    <form action="{{ route('admin.sliders.destroy',$s) }}"
-                          method="POST" class="inline"
-                          onsubmit="return confirm('Xoá slider?')">
-                        @csrf @method('DELETE')
-                        <button class="bg-red-600 text-white px-3 py-1 rounded text-sm">
-                            Xoá
-                        </button>
-                    </form>
-                </td>
-            </tr>
+                <form action="{{ route('admin.sliders.destroy',$slider->id) }}"
+                      method="POST"
+                      class="inline"
+                      onsubmit="return confirm('Xoá slider?')">
+                    @csrf
+                    @method('DELETE')
+                    <button class="text-red-600 ml-2">Xoá</button>
+                </form>
+            </td>
+        </tr>
         @endforeach
-        </tbody>
-    </table>
-</div>
+    </tbody>
+</table>
 @endsection

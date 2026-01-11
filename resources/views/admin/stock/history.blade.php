@@ -1,55 +1,71 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Lịch sử kho - {{ $product->name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="p-8 bg-gray-100">
+@extends('admin.layouts.admin')
 
-<h1 class="text-3xl font-bold mb-6">
-    📜 Lịch sử kho: {{ $product->name }}
+@section('title','Lịch sử kho')
+
+@section('content')
+<h1 class="text-2xl font-bold mb-4">
+🕘 Lịch sử kho: {{ $product->name }}
 </h1>
 
 <a href="{{ route('admin.stock.index') }}"
-   class="inline-block mb-6 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
-    ← Quay lại tồn kho
+   class="inline-block mb-4 text-blue-600 hover:underline">
+← Quay lại tồn kho
 </a>
 
-<table class="w-full bg-white border">
-    <thead class="bg-pink-600 text-white">
+<table class="table-auto w-full border border-gray-300">
+    <thead class="bg-gray-100">
         <tr>
-            <th class="p-3">Loại</th>
-            <th>Số lượng</th>
-            <th>Tồn sau</th>
-            <th>Ghi chú</th>
-            <th>Thời gian</th>
+            <th class="border px-3 py-2">Thời gian</th>
+            <th class="border px-3 py-2">Loại</th>
+            <th class="border px-3 py-2 text-center">SL thay đổi</th>
+            <th class="border px-3 py-2 text-center">Tồn sau</th>
+            <th class="border px-3 py-2">Ghi chú</th>
+            <th class="border px-3 py-2">Người thao tác</th>
         </tr>
     </thead>
     <tbody>
-        @foreach($histories as $h)
-        <tr class="border-b text-center">
-            <td>
-                @if($h->reference_type === 'import')
-                    <span class="text-green-600 font-bold">Nhập</span>
-                @elseif($h->reference_type === 'sale')
-                    <span class="text-red-600 font-bold">Xuất</span>
+        @forelse($histories as $h)
+        <tr>
+            <td class="border px-3 py-2">
+                {{ $h->created_at->format('d/m/Y H:i') }}
+            </td>
+
+            <td class="border px-3 py-2">
+                @switch($h->reference_type)
+                    @case('import') <span class="text-green-600 font-semibold">Nhập kho</span> @break
+                    @case('sale') <span class="text-red-600 font-semibold">Xuất kho</span> @break
+                    @case('adjustment') <span class="text-yellow-600 font-semibold">Điều chỉnh</span> @break
+                    @default <span class="text-gray-600">Khác</span>
+                @endswitch
+            </td>
+
+            <td class="border px-3 py-2 text-center">
+                @if($h->quantity_change > 0)
+                    <span class="text-green-600">+{{ $h->quantity_change }}</span>
                 @else
-                    <span class="text-blue-600 font-bold">Điều chỉnh</span>
+                    <span class="text-red-600">{{ $h->quantity_change }}</span>
                 @endif
             </td>
 
-            <td class="{{ $h->quantity_change > 0 ? 'text-green-600' : 'text-red-600' }}">
-                {{ $h->quantity_change }}
+            <td class="border px-3 py-2 text-center font-semibold">
+                {{ $h->quantity_after }}
             </td>
 
-            <td>{{ $h->quantity_after }}</td>
-            <td>{{ $h->note }}</td>
-            <td>{{ $h->created_at }}</td>
+            <td class="border px-3 py-2">
+                {{ $h->note ?? '-' }}
+            </td>
+
+            <td class="border px-3 py-2">
+                {{ $h->creator->name ?? 'Hệ thống' }}
+            </td>
         </tr>
-        @endforeach
+        @empty
+        <tr>
+            <td colspan="6" class="text-center py-6 text-gray-500">
+                Chưa có lịch sử kho
+            </td>
+        </tr>
+        @endforelse
     </tbody>
 </table>
-
-</body>
-</html>
+@endsection

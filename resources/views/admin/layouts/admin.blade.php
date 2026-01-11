@@ -50,25 +50,29 @@
             <div class="mt-6 text-gray-400 uppercase text-xs px-2">Sản phẩm</div>
 
             <a href="{{ route('admin.products.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.products.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-box w-4"></i>
                 Sản phẩm
             </a>
 
             <a href="{{ route('admin.categories.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.categories.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-list w-4"></i>
                 Danh mục
             </a>
 
             <a href="{{ route('admin.brands.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.brands.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-tags w-4"></i>
                 Thương hiệu
             </a>
 
             <a href="{{ route('admin.reviews.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-star w-4"></i>
                 Đánh giá
             </a>
@@ -77,13 +81,15 @@
             <div class="mt-6 text-gray-400 uppercase text-xs px-2">Bán hàng</div>
 
             <a href="{{ route('admin.orders.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.orders.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-receipt w-4"></i>
                 Đơn hàng
             </a>
 
             <a href="{{ route('admin.invoices.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.invoices.*') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-file-invoice-dollar w-4"></i>
                 Hóa đơn
             </a>
@@ -123,6 +129,20 @@
                 <i class="fa-solid fa-images w-4"></i>
                 Slider
             </a>
+            
+            <a href="{{ route('admin.pages.index') }}"
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.pages.*') ? 'menu-active' : '' }}">
+                <i class="fa-solid fa-file-lines w-4"></i>
+                Trang tĩnh
+            </a>
+
+            <a href="{{ route('admin.contacts.index') }}"
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.contacts.*') ? 'menu-active' : '' }}">
+                <i class="fa-solid fa-envelope w-4"></i>
+                Liên hệ
+            </a>
 
             <!-- HỆ THỐNG -->
             <div class="mt-6 text-gray-400 uppercase text-xs px-2">Hệ thống</div>
@@ -138,7 +158,6 @@
         <!-- FOOTER SIDEBAR -->
         <div class="p-4 border-t text-sm space-y-3">
 
-            <!-- THÔNG TIN ADMIN -->
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center font-bold text-pink-700">
                     {{ strtoupper(substr(auth()->user()->name,0,1)) }}
@@ -149,7 +168,6 @@
                 </div>
             </div>
 
-            <!-- ACTION -->
             <a href="{{ route('home') }}"
                class="flex items-center gap-2 text-gray-600 hover:text-pink-600 transition">
                 <i class="fa-solid fa-house"></i>

@@ -11,16 +11,16 @@ class PurchaseOrderDetail extends Model
         'product_id',
         'quantity',
         'unit_price',
-        'subtotal',
-        'batch_number',
-        'manufacturing_date',
-        'expiry_date',
-        'origin',
-        'note'
+        'subtotal'
     ];
 
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function purchaseOrder()
+    {
+        return $this->belongsTo(PurchaseOrder::class);
     }
 }

@@ -23,28 +23,25 @@
             </div>
         @endif
 
-        <form action="{{ route('profile.password') }}" method="POST">
+        <form method="POST" action="{{ route('profile.password') }}">
             @csrf
             @method('PUT')
 
             <div class="mb-6">
                 <label class="font-bold block mb-2">Mật khẩu hiện tại</label>
-                <input type="password"
-                       name="current_password"
+                <input type="password" name="current_password"
                        class="w-full border p-3 rounded">
             </div>
 
             <div class="mb-6">
                 <label class="font-bold block mb-2">Mật khẩu mới</label>
-                <input type="password"
-                       name="password"
+                <input type="password" name="password"
                        class="w-full border p-3 rounded">
             </div>
 
             <div class="mb-6">
                 <label class="font-bold block mb-2">Nhập lại mật khẩu mới</label>
-                <input type="password"
-                       name="password_confirmation"
+                <input type="password" name="password_confirmation"
                        class="w-full border p-3 rounded">
             </div>
 
@@ -53,7 +50,6 @@
                     🔐 Cập nhật mật khẩu
                 </button>
             </div>
-
         </form>
     </div>
 </div>

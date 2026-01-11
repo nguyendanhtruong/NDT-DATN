@@ -14,7 +14,8 @@ class PurchaseOrder extends Model
         'total_amount',
         'import_date',
         'note',
-        'created_by'
+        'created_by',
+        'status'
     ];
 
     public function supplier()
@@ -25,5 +26,10 @@ class PurchaseOrder extends Model
     public function details()
     {
         return $this->hasMany(PurchaseOrderDetail::class);
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

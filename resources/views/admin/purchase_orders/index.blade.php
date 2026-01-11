@@ -1,43 +1,51 @@
 @extends('admin.layouts.admin')
-@section('title','Phiếu nhập')
+
+@section('title','Phiếu nhập kho')
 
 @section('content')
+<h1 class="text-2xl font-bold mb-6">📦 Danh sách phiếu nhập</h1>
 
-<div class="flex justify-between mb-6">
-    <h1 class="text-3xl font-bold">Phiếu nhập hàng</h1>
-    <a href="{{ route('admin.purchase-orders.create') }}"
-       class="bg-pink-600 text-white px-6 py-3 rounded-lg font-bold">
-        + Tạo phiếu nhập
-    </a>
-</div>
+<a href="{{ route('admin.purchase-orders.create') }}"
+   class="bg-green-600 text-white px-4 py-2 rounded mb-4 inline-block">
+   + Tạo phiếu nhập
+</a>
 
-<table class="w-full bg-white rounded-xl shadow">
+<table class="w-full bg-white rounded shadow">
     <thead class="bg-gray-100">
         <tr>
-            <th class="p-4">Mã</th>
+            <th class="p-3">Mã</th>
             <th>Nhà cung cấp</th>
-            <th>Ngày nhập</th>
             <th>Tổng tiền</th>
-            <th></th>
+            <th>Ngày nhập</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
         </tr>
     </thead>
     <tbody>
-        @foreach($orders as $o)
+        @foreach($purchaseOrders as $po)
         <tr class="border-t">
-            <td class="p-4 font-bold">{{ $o->purchase_code }}</td>
-            <td>{{ $o->supplier->name ?? '' }}</td>
-            <td>{{ $o->import_date }}</td>
-            <td class="text-pink-600 font-bold">
-                {{ number_format($o->total_amount) }}₫
-            </td>
+            <td class="p-3 font-semibold">{{ $po->purchase_code }}</td>
+            <td>{{ $po->supplier->name ?? '—' }}</td>
+            <td class="text-red-600 font-bold">{{ number_format($po->total_amount) }}₫</td>
+            <td>{{ $po->import_date }}</td>
             <td>
-                <a href="{{ route('admin.purchase-orders.show',$o) }}"
-                   class="text-blue-600 font-bold">Xem</a>
+                <span class="px-2 py-1 rounded text-white
+                    {{ $po->status == 'draft' ? 'bg-gray-500' :
+                       ($po->status == 'imported' ? 'bg-green-600' : 'bg-red-600') }}">
+                    {{ strtoupper($po->status) }}
+                </span>
+            </td>
+            <td class="space-x-2">
+                <a href="{{ route('admin.purchase-orders.show',$po->id) }}"
+                   class="text-blue-600">Xem</a>
+
+                @if($po->status === 'draft')
+                    <a href="{{ route('admin.purchase-orders.edit',$po->id) }}"
+                       class="text-yellow-600">Sửa</a>
+                @endif
             </td>
         </tr>
         @endforeach
     </tbody>
 </table>
-
-<div class="mt-6">{{ $orders->links() }}</div>
 @endsection

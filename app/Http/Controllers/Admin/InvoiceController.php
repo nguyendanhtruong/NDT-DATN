@@ -11,64 +11,93 @@ use Illuminate\Support\Facades\DB;
 
 class InvoiceController extends Controller
 {
+    /**
+     * DANH SÁCH HÓA ĐƠN
+     */
     public function index()
     {
         $invoices = Invoice::latest()->paginate(20);
         return view('admin.invoices.index', compact('invoices'));
     }
 
+    /**
+     * CHI TIẾT HÓA ĐƠN
+     */
     public function show(Invoice $invoice)
     {
-        $invoice->load('details','order');
+        $invoice->load(['details', 'order']);
         return view('admin.invoices.show', compact('invoice'));
     }
 
     /**
+     * ===============================
      * TẠO HÓA ĐƠN TỪ ĐƠN HÀNG
+     * ===============================
      */
     public function createFromOrder(Order $order)
     {
+        // ❌ Chỉ tạo khi đã giao hàng
+        if ($order->status !== 'delivered') {
+            return back()->with('error', 'Chỉ tạo hóa đơn khi đơn hàng đã giao');
+        }
+
+        // ❌ Đơn đã có hóa đơn
         if ($order->invoice_id) {
-            return back()->with('error','Đơn hàng đã có hóa đơn');
+            return back()->with('error', 'Đơn hàng này đã có hóa đơn');
         }
 
         DB::transaction(function () use ($order) {
 
+            // Lock đơn hàng tránh tạo trùng
+            $order->lockForUpdate();
+
+            // TÍNH TOÁN
+            $subtotal = $order->details->sum('subtotal');
+
+            // ✅ TẠO HÓA ĐƠN
             $invoice = Invoice::create([
-                'invoice_code'     => 'HD'.now()->format('YmdHis'),
+                'invoice_code'     => 'HD' . now()->format('YmdHis'),
                 'order_id'         => $order->id,
                 'invoice_date'     => now(),
+
                 'customer_name'    => $order->customer_name,
                 'customer_phone'   => $order->customer_phone,
                 'customer_email'   => $order->customer_email,
                 'customer_address' => $order->customer_address,
-                'subtotal'         => $order->total_amount - $order->shipping_fee,
+
+                'subtotal'         => $subtotal,
                 'shipping_fee'     => $order->shipping_fee,
                 'discount_amount'  => $order->discount_amount,
                 'tax_amount'       => 0,
                 'total_amount'     => $order->total_amount,
+
                 'payment_method'   => $order->payment_method,
                 'created_by'       => Auth::id(),
             ]);
 
+            // ✅ CHI TIẾT HÓA ĐƠN
             foreach ($order->details as $item) {
                 InvoiceDetail::create([
-                    'invoice_id'   => $invoice->id,
-                    'product_id'   => $item->product_id,
-                    'product_name' => $item->product_name,
-                    'product_image'=> $item->product_image,
-                    'quantity'     => $item->quantity,
-                    'unit_price'   => $item->price,
-                    'subtotal'     => $item->subtotal,
+                    'invoice_id'    => $invoice->id,
+                    'product_id'    => $item->product_id,
+                    'product_name'  => $item->product_name,
+                    'product_image' => $item->product_image,
+                    'quantity'      => $item->quantity,
+                    'unit_price'    => $item->price,
+                    'subtotal'      => $item->subtotal,
                 ]);
             }
 
+            // ✅ CẬP NHẬT ĐƠN HÀNG
             $order->update([
-                'invoice_id' => $invoice->id,
+                'invoice_id'     => $invoice->id,
                 'payment_status' => 'paid'
             ]);
         });
 
-        return back()->with('success','Đã tạo hóa đơn thành công');
+        // 👉 UX tốt hơn: chuyển sang xem hóa đơn
+        return redirect()
+            ->route('admin.invoices.index')
+            ->with('success', 'Đã tạo hóa đơn thành công');
     }
 }

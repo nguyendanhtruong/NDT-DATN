@@ -17,8 +17,8 @@
             </div>
         @endif
 
-        <form action="{{ route('account.update') }}"
-              method="POST"
+        <form method="POST"
+              action="{{ route('profile.update') }}"
               enctype="multipart/form-data">
             @csrf
             @method('PUT')
@@ -32,14 +32,13 @@
                          class="w-24 h-24 rounded-full object-cover mb-3">
                 @endif
 
-                <input type="file" name="avatar" class="w-full border p-2 rounded">
+                <input type="file" name="avatar" class="w-full border p-3 rounded">
             </div>
 
             {{-- NAME --}}
             <div class="mb-6">
                 <label class="font-bold block mb-2">Họ tên</label>
-                <input type="text"
-                       name="name"
+                <input type="text" name="name"
                        value="{{ old('name', auth()->user()->name) }}"
                        class="w-full border p-3 rounded">
             </div>
@@ -47,8 +46,7 @@
             {{-- PHONE --}}
             <div class="mb-6">
                 <label class="font-bold block mb-2">Số điện thoại</label>
-                <input type="text"
-                       name="phone"
+                <input type="text" name="phone"
                        value="{{ old('phone', auth()->user()->phone) }}"
                        class="w-full border p-3 rounded">
             </div>
@@ -56,8 +54,7 @@
             {{-- ADDRESS --}}
             <div class="mb-6">
                 <label class="font-bold block mb-2">Địa chỉ</label>
-                <textarea name="address"
-                          rows="3"
+                <textarea name="address" rows="3"
                           class="w-full border p-3 rounded">{{ old('address', auth()->user()->address) }}</textarea>
             </div>
 
@@ -66,7 +63,6 @@
                     💾 Lưu thay đổi
                 </button>
             </div>
-
         </form>
     </div>
 </div>

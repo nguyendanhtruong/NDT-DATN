@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Review;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,13 +16,13 @@ class ReviewController extends Controller
             'comment' => 'nullable|string|max:1000',
         ]);
 
-        // Không cho đánh giá 2 lần
+        // ❌ Không cho đánh giá trùng
         $exists = Review::where('product_id', $product->id)
             ->where('user_id', Auth::id())
             ->exists();
 
         if ($exists) {
-            return back()->with('error', 'Bạn đã đánh giá sản phẩm này!');
+            return back()->withErrors('Bạn đã đánh giá sản phẩm này rồi');
         }
 
         Review::create([
@@ -30,9 +30,9 @@ class ReviewController extends Controller
             'user_id'    => Auth::id(),
             'rating'     => $request->rating,
             'comment'    => $request->comment,
-            'status'     => 0, // chờ duyệt
+            'status'     => 0, // chờ admin duyệt
         ]);
 
-        return back()->with('success', 'Đánh giá của bạn đang chờ duyệt!');
+        return back()->with('success', 'Đã gửi đánh giá, chờ duyệt');
     }
 }

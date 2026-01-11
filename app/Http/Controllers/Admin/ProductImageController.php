@@ -9,11 +9,19 @@ class ProductImageController extends Controller
 {
     public function destroy(ProductImage $image)
     {
-        if (file_exists(public_path('uploads/products/gallery/'.$image->image))) {
-            unlink(public_path('uploads/products/gallery/'.$image->image));
+        // ❌ Không cho xoá ảnh cuối cùng
+        if ($image->product->images()->count() <= 1) {
+            return back()->withErrors('Sản phẩm phải có ít nhất 1 ảnh phụ');
+        }
+
+        $path = public_path('uploads/products/gallery/' . $image->image);
+
+        if (file_exists($path)) {
+            unlink($path);
         }
 
         $image->delete();
-        return back()->with('success','Đã xoá ảnh');
+
+        return back()->with('success','Đã xoá ảnh phụ');
     }
 }

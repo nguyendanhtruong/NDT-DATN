@@ -2,15 +2,15 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Auth\Events\PasswordReset;
 
 /*
 |--------------------------------------------------------------------------
-| CONTROLLERS (CLIENT)
+| CLIENT CONTROLLERS
 |--------------------------------------------------------------------------
 */
 use App\Http\Controllers\{
@@ -20,7 +20,10 @@ use App\Http\Controllers\{
     CheckoutController,
     OrderController,
     ProfileController,
-    BlogController
+    BlogController,
+    ReviewController as ClientReviewController,
+    PageController,
+    ContactController
 };
 
 use App\Http\Controllers\Auth\{
@@ -30,13 +33,13 @@ use App\Http\Controllers\Auth\{
 
 /*
 |--------------------------------------------------------------------------
-| CONTROLLERS (ADMIN)
+| ADMIN CONTROLLERS
 |--------------------------------------------------------------------------
 */
 use App\Http\Controllers\Admin\{
     DashboardController,
     ProductController as AdminProductController,
-    ProductImageController,   // ⭐ THÊM
+    ProductImageController,
     CategoryController,
     BrandController,
     OrderController as AdminOrderController,
@@ -45,14 +48,16 @@ use App\Http\Controllers\Admin\{
     PurchaseOrderController,
     SupplierController,
     InvoiceController,
-    ReviewController,
+    ReviewController as AdminReviewController,
     BlogController as AdminBlogController,
-    SliderController
+    SliderController,
+    PageController as AdminPageController,
+    ContactController as AdminContactController
 };
 
 /*
 |--------------------------------------------------------------------------
-| PUBLIC ROUTES
+| PUBLIC
 |--------------------------------------------------------------------------
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -65,7 +70,30 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 /*
 |--------------------------------------------------------------------------
-| AUTH – GUEST
+| TRANG TĨNH (PAGES) – LOAD TỪ DB
+|--------------------------------------------------------------------------
+*/
+Route::get('/gioi-thieu', [PageController::class, 'show'])
+    ->defaults('slug', 'gioi-thieu')
+    ->name('about');
+
+
+/* ===== TRANG TĨNH (CMS) ===== */
+Route::get('/{slug}', [PageController::class, 'show'])
+    ->where('slug', 'gioi-thieu|chinh-sach|dieu-khoan')
+    ->name('page.show');
+
+/*
+|--------------------------------------------------------------------------
+| LIÊN HỆ
+|--------------------------------------------------------------------------
+*/
+Route::get('/lien-he', [ContactController::class, 'index'])->name('contact');
+Route::post('/lien-he', [ContactController::class, 'store'])->name('contact.store');
+
+/*
+|--------------------------------------------------------------------------
+| AUTH (GUEST)
 |--------------------------------------------------------------------------
 */
 Route::middleware('guest')->group(function () {
@@ -76,11 +104,13 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
 
+    /* ===== QUÊN MẬT KHẨU ===== */
     Route::get('/forgot-password', fn () => view('auth.forgot-password'))
         ->name('password.request');
 
     Route::post('/forgot-password', function (Request $request) {
         $request->validate(['email' => 'required|email']);
+
         $status = Password::sendResetLink($request->only('email'));
 
         return $status === Password::RESET_LINK_SENT
@@ -97,16 +127,16 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/reset-password', function (Request $request) {
         $request->validate([
-            'token' => 'required',
-            'email' => 'required|email',
+            'token'    => 'required',
+            'email'    => 'required|email',
             'password' => 'required|min:6|confirmed',
         ]);
 
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            $request->only('email','password','password_confirmation','token'),
             function ($user) use ($request) {
                 $user->forceFill([
-                    'password' => Hash::make($request->password)
+                    'password' => Hash::make($request->password),
                 ])->setRememberToken(Str::random(60));
 
                 $user->save();
@@ -139,26 +169,37 @@ Route::post('/logout', function (Request $request) {
 */
 Route::middleware('auth')->group(function () {
 
-    Route::prefix('cart')->group(function () {
-        Route::get('/', [CartController::class, 'index'])->name('cart');
-        Route::post('/add/{product}', [CartController::class, 'add'])->name('cart.add');
-        Route::patch('/update/{cart}', [CartController::class, 'update'])->name('cart.update');
-        Route::delete('/remove/{cart}', [CartController::class, 'remove'])->name('cart.remove');
-        Route::delete('/clear', [CartController::class, 'clear'])->name('cart.clear');
+    /* ===== CART ===== */
+    Route::prefix('cart')->name('cart.')->group(function () {
+        Route::get('/', [CartController::class, 'index'])->name('index');
+        Route::post('/add/{product}', [CartController::class, 'add'])->name('add');
+        Route::patch('/update/{cart}', [CartController::class, 'update'])->name('update');
+        Route::delete('/remove/{cart}', [CartController::class, 'remove'])->name('remove');
+        Route::delete('/clear', [CartController::class, 'clear'])->name('clear');
     });
 
+    /* ===== CHECKOUT ===== */
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 
-    Route::resource('orders', OrderController::class)
-        ->only(['index','show','store']);
-
+    /* ===== ORDERS ===== */
+    Route::resource('orders', OrderController::class)->only(['index','show','store']);
     Route::get('/order-success', fn () => view('client.checkout.success'))
         ->name('orders.success');
 
-    Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
-        ->name('profile.password');
+    /* ===== PROFILE ===== */
+    Route::prefix('profile')->name('profile.')->group(function () {
+        Route::get('/', [ProfileController::class, 'index'])->name('index');
+        Route::get('/edit', [ProfileController::class, 'edit'])->name('edit');
+        Route::put('/update', [ProfileController::class, 'update'])->name('update');
+        Route::get('/password', [ProfileController::class, 'passwordForm'])->name('password.form');
+        Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password');
+    });
+
+    /* ===== REVIEW ===== */
+    Route::post(
+        '/product/{product}/review',
+        [ClientReviewController::class, 'store']
+    )->name('product.review');
 });
 
 /*
@@ -166,54 +207,51 @@ Route::middleware('auth')->group(function () {
 | ADMIN (AUTH + ADMIN)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'admin'])
+Route::middleware(['auth','admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
 
-        Route::get('/dashboard', [DashboardController::class, 'index'])
-            ->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-        // PRODUCTS
         Route::resource('products', AdminProductController::class);
-
-        // ⭐ XOÁ ẢNH PHỤ SẢN PHẨM
         Route::delete(
             'products/images/{image}',
             [ProductImageController::class, 'destroy']
         )->name('products.images.destroy');
 
-        // CATEGORIES / BRANDS
         Route::resource('categories', CategoryController::class);
         Route::resource('brands', BrandController::class);
 
-        // REVIEWS
-        Route::resource('reviews', ReviewController::class)
+        Route::resource('reviews', AdminReviewController::class)
             ->only(['index','show','update','destroy']);
 
-        // ORDERS / INVOICES
         Route::resource('orders', AdminOrderController::class)
-            ->only(['index','show','update']);
+            ->only(['index','show','update','destroy']);
+
+        Route::post(
+            'orders/{order}/invoice',
+            [InvoiceController::class, 'createFromOrder']
+        )->name('orders.invoice.create');
 
         Route::resource('invoices', InvoiceController::class)
             ->only(['index','show','store']);
 
-        // SUPPLIERS / PURCHASE
-        Route::resource('suppliers', SupplierController::class);
         Route::resource('purchase-orders', PurchaseOrderController::class);
+        Route::resource('suppliers', SupplierController::class);
 
-        // STOCK
-        Route::resource('stock', StockController::class)
-            ->only(['index']);
-  // ⭐ LỊCH SỬ KHO THEO SẢN PHẨM (BỔ SUNG)
+        Route::resource('stock', StockController::class)->only(['index']);
         Route::get(
             'stock/{product}/history',
             [StockController::class, 'history']
         )->name('stock.history');
 
-        // BLOG / SLIDER / USERS
         Route::resource('blogs', AdminBlogController::class);
         Route::resource('sliders', SliderController::class);
+
+        Route::resource('pages', AdminPageController::class);
+        Route::resource('contacts', AdminContactController::class)
+            ->only(['index','show','update','destroy']);
 
         Route::resource('users', UserController::class)
             ->only(['index','show','update']);
