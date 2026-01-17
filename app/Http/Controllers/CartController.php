@@ -82,9 +82,10 @@ class CartController extends Controller
             'quantity' => $request->quantity
         ]);
 
-        return redirect()
-            ->route('cart')
-            ->with('success', 'Cập nhật giỏ hàng thành công!');
+       return redirect()
+        ->route('cart.index')
+        ->with('success', 'Cập nhật giỏ hàng thành công!');
+
     }
 
     /**

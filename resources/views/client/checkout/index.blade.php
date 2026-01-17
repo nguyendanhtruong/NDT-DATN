@@ -102,9 +102,9 @@
                     <div id="bank-info"
                          class="hidden mt-6 bg-pink-50 border border-pink-200 p-6 rounded-2xl">
                         <p class="font-bold text-lg mb-2">Thông tin chuyển khoản</p>
-                        <p>Ngân hàng: <b>Vietcombank</b></p>
-                        <p>Số TK: <b>123 456 789</b></p>
-                        <p>Chủ TK: <b>BEAUTY SHOP</b></p>
+                        <p>Ngân hàng: <b>MBbank</b></p>
+                        <p>Số TK: <b>113626262078</b></p>
+                        <p>Chủ TK: <b> Nguyễn Danh Trường </b></p>
                         <p>Nội dung: <b>Mã đơn hàng</b></p>
                     </div>
                 </div>

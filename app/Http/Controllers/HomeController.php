@@ -22,7 +22,11 @@ class HomeController extends Controller
             ->latest()
             ->take(4)
             ->get();
-
+        /* ================= SẢN PHẨM BÁN CHẠY (TOP 4) ================= */
+        $bestSellingProducts = Product::where('status', 1)
+            ->orderByDesc('sold')
+            ->take(4)
+            ->get();
         // Nếu chưa đủ 4 → lấy thêm sản phẩm thường
         if ($featuredProducts->count() < 4) {
             $need = 4 - $featuredProducts->count();
@@ -52,7 +56,7 @@ class HomeController extends Controller
         return view('client.home', compact(
             'sliders',
             'featuredProducts',
-            'newProducts',
+            'bestSellingProducts',
             'blogs'
         ));
     }

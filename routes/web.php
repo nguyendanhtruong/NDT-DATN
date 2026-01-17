@@ -70,15 +70,13 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 /*
 |--------------------------------------------------------------------------
-| TRANG TĨNH (PAGES) – LOAD TỪ DB
+| TRANG TĨNH (CMS)
 |--------------------------------------------------------------------------
 */
 Route::get('/gioi-thieu', [PageController::class, 'show'])
     ->defaults('slug', 'gioi-thieu')
     ->name('about');
 
-
-/* ===== TRANG TĨNH (CMS) ===== */
 Route::get('/{slug}', [PageController::class, 'show'])
     ->where('slug', 'gioi-thieu|chinh-sach|dieu-khoan')
     ->name('page.show');
@@ -182,7 +180,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 
     /* ===== ORDERS ===== */
-    Route::resource('orders', OrderController::class)->only(['index','show','store']);
+    Route::prefix('orders')->name('orders.')->group(function () {
+        Route::get('/', [OrderController::class, 'index'])->name('index');
+        Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+        Route::post('/', [OrderController::class, 'store'])->name('store');
+        Route::patch('/{order}/cancel', [OrderController::class, 'cancel'])->name('cancel');
+    });
+
     Route::get('/order-success', fn () => view('client.checkout.success'))
         ->name('orders.success');
 

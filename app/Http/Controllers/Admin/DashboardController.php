@@ -14,41 +14,68 @@ class DashboardController extends Controller
     {
         $today = Carbon::today();
 
-        // Doanh thu hôm nay (không lấy đơn bị huỷ)
-        $todayRevenue = Order::whereDate('created_at', $today)
+        /* ================= DOANH THU ================= */
+        $revenueToday = Order::whereDate('created_at', $today)
             ->where('status', '!=', 'cancelled')
             ->sum('total_amount');
 
-        // Đơn hàng hôm nay
-        $todayOrders = Order::whereDate('created_at', $today)->count();
+        $revenueWeek = Order::whereBetween('created_at', [
+                Carbon::now()->startOfWeek(),
+                Carbon::now()->endOfWeek()
+            ])
+            ->where('status', '!=', 'cancelled')
+            ->sum('total_amount');
 
-        // Khách hàng mới
+        $revenueMonth = Order::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->where('status', '!=', 'cancelled')
+            ->sum('total_amount');
+
+        $revenueYear = Order::whereYear('created_at', now()->year)
+            ->where('status', '!=', 'cancelled')
+            ->sum('total_amount');
+
+        /* ================= THỐNG KÊ KHÁC ================= */
+        $orderToday = Order::whereDate('created_at', $today)->count();
+        $totalCustomers = User::where('role', 'user')->count();
         $newCustomers = User::where('role', 'user')
             ->whereDate('created_at', $today)
             ->count();
 
-        // Sản phẩm sắp hết
-        $lowStockCount = Product::where('stock', '<=', 5)->count();
+        $totalProducts = Product::count();
+        $lowStock = Product::where('stock', '<=', 5)->count();
 
-        // Doanh thu 7 ngày gần nhất
-        $last7Days = collect();
+        /* ================= BIỂU ĐỒ 7 NGÀY ================= */
+        $revenue7Days = [];
+
         for ($i = 6; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
 
-            $last7Days->push([
-                'date' => $date->format('d/m'),
-                'revenue' => Order::whereDate('created_at', $date)
+            $revenue7Days[] = [
+                'date'  => $date->format('d/m'),
+                'value' => Order::whereDate('created_at', $date)
                     ->where('status', '!=', 'cancelled')
                     ->sum('total_amount'),
-            ]);
+            ];
         }
 
+        /* ================= TOP SẢN PHẨM ================= */
+        $topProducts = Product::orderByDesc('sold')
+            ->limit(5)
+            ->get();
+
         return view('admin.dashboard', compact(
-            'todayRevenue',
-            'todayOrders',
+            'revenueToday',
+            'revenueWeek',
+            'revenueMonth',
+            'revenueYear',
+            'orderToday',
+            'totalCustomers',
             'newCustomers',
-            'lowStockCount',
-            'last7Days'
+            'totalProducts',
+            'lowStock',
+            'revenue7Days',
+            'topProducts'
         ));
     }
 }

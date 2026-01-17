@@ -101,11 +101,41 @@
         </div>
 
         {{-- THÔNG TIN PHỤ --}}
-        <div class="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-6">
-            <div>Danh mục: <b>{{ $product->category->name ?? '-' }}</b></div>
-            <div>Thương hiệu: <b>{{ $product->brand->name ?? '-' }}</b></div>
-            <div>Kho: <b>{{ $product->stock_status }}</b></div>
-        </div>
+     <div class="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-6">
+    <div>Danh mục: <b>{{ $product->category->name ?? '-' }}</b></div>
+    <div>Thương hiệu: <b>{{ $product->brand->name ?? '-' }}</b></div>
+    <div>Kho: <b>{{ $product->stock_status }}</b></div>
+
+    {{-- HẠN SỬ DỤNG --}}
+    <div class="col-span-2">
+        @if($product->expiry_date)
+            @php
+                $daysLeft = now()->diffInDays($product->expiry_date, false);
+            @endphp
+
+            @if($daysLeft < 0)
+                <span class="text-red-600 font-bold text-lg">
+                    ⛔ Đã hết hạn sử dụng ({{ $product->expiry_date->format('d/m/Y') }})
+                </span>
+            @elseif($daysLeft <= 30)
+                <span class="text-yellow-600 font-bold">
+                    ⚠ Sắp hết hạn ({{ $product->expiry_date->format('d/m/Y') }})
+                    – còn {{ $daysLeft }} ngày
+                </span>
+            @else
+                <span class="text-green-600 font-semibold">
+                    ✔ Hạn sử dụng: {{ $product->expiry_date->format('d/m/Y') }}
+                    (còn {{ $daysLeft }} ngày)
+                </span>
+            @endif
+        @else
+            <span class="text-gray-400 italic">
+                Không áp dụng hạn sử dụng
+            </span>
+        @endif
+    </div>
+</div>
+
 
         {{-- MÔ TẢ NGẮN --}}
         @if($product->short_description)
@@ -115,18 +145,29 @@
         @endif
 
         {{-- GIỎ HÀNG --}}
-        @auth
+       @auth
+    @if($product->expiry_date && now()->gt($product->expiry_date))
+        <button
+            disabled
+            class="bg-gray-400 text-white px-10 py-4 rounded-xl text-lg cursor-not-allowed">
+            ⛔ Sản phẩm đã hết hạn
+        </button>
+    @else
         <form method="POST" action="{{ route('cart.add',$product->id) }}">
             @csrf
-            <button class="bg-pink-600 hover:bg-pink-700 text-white px-10 py-4 rounded-xl text-lg">
+            <button
+                class="bg-pink-600 hover:bg-pink-700 text-white px-10 py-4 rounded-xl text-lg">
                 🛒 Thêm vào giỏ
             </button>
         </form>
-        @else
-        <a href="{{ route('login') }}" class="bg-gray-300 px-10 py-4 rounded-xl inline-block">
-            Đăng nhập để mua
-        </a>
-        @endauth
+    @endif
+@else
+    <a href="{{ route('login') }}"
+       class="bg-gray-300 px-10 py-4 rounded-xl inline-block">
+        Đăng nhập để mua
+    </a>
+@endauth
+
     </div>
 </div>
 

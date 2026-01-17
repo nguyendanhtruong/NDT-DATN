@@ -21,7 +21,7 @@
     <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
         <!-- Header với logo hoặc tiêu đề -->
         <div class="bg-gradient-to-r from-pink-500 to-purple-600 py-8 px-10 text-center">
-            <h1 class="text-3xl font-bold text-white">BeautyStore</h1>
+            <h1 class="text-3xl font-bold text-white">BeautyStore-Nguyễn Danh Trường </h1>
             <p class="text-pink-100 mt-2 text-sm">Chào mừng quay trở lại!</p>
         </div>
 

@@ -10,7 +10,7 @@
         Tất cả sản phẩm
     </h1>
     <p class="text-xl text-gray-600">
-        Khám phá bộ sưu tập mỹ phẩm chính hãng tốt nhất 2025
+        Mỹ phẩm chính hãng – chỉ bán sản phẩm còn hạn sử dụng
     </p>
 </div>
 
@@ -70,7 +70,7 @@
         <div class="flex items-end">
             <button type="submit"
                     class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg shadow">
-                <i class="fas fa-search mr-2"></i> Tìm kiếm & Lọc
+                🔍 Tìm kiếm & Lọc
             </button>
         </div>
     </div>
@@ -79,7 +79,7 @@
         <div class="mt-6 text-center">
             <a href="{{ route('shop') }}"
                class="text-pink-600 hover:underline font-medium">
-                <i class="fas fa-times mr-1"></i> Xóa bộ lọc
+                ✖ Xóa bộ lọc
             </a>
         </div>
     @endif
@@ -89,7 +89,7 @@
 @if($products->count())
     <div class="mb-8 text-right text-gray-600">
         Hiển thị {{ $products->firstItem() }} – {{ $products->lastItem() }}
-        trong tổng số {{ $products->total() }} sản phẩm
+        / {{ $products->total() }} sản phẩm
     </div>
 @endif
 
@@ -97,14 +97,33 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 mb-16">
 
     @forelse($products as $product)
-        {{-- CARD SẢN PHẨM --}}
-        @include('client.components.product-card', [
-            'product' => $product
-        ])
+
+        <div class="relative">
+            {{-- CARD SẢN PHẨM --}}
+            @include('client.components.product-card', [
+                'product' => $product
+            ])
+
+            {{-- BADGE HẠN SỬ DỤNG --}}
+            @if($product->expiry_status === 'Sắp hết hạn')
+                <span class="absolute top-3 left-3
+                             bg-yellow-400 text-black
+                             text-xs font-bold px-2 py-1 rounded">
+                    ⏰ Sắp hết hạn
+                </span>
+            @elseif($product->expiry_status === 'Còn hạn')
+                <span class="absolute top-3 left-3
+                             bg-green-600 text-white
+                             text-xs font-bold px-2 py-1 rounded">
+                    ✔ Còn hạn
+                </span>
+            @endif
+        </div>
+
     @empty
         <div class="col-span-full text-center py-20">
             <p class="text-2xl text-gray-600 mb-6">
-                Không tìm thấy sản phẩm nào phù hợp 😔
+                Không có sản phẩm còn hạn phù hợp 😔
             </p>
             <a href="{{ route('shop') }}"
                class="bg-pink-600 hover:bg-pink-700 text-white font-bold px-8 py-4 rounded-full shadow">

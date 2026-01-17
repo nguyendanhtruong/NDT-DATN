@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'BeautyShop - Mỹ phẩm cao cấp')</title>
+    <title>@yield('title', 'BeautyStore-Nguyễn Danh Trường ')</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -17,7 +17,7 @@
         <!-- LOGO -->
         <a href="{{ route('home') }}"
            class="text-3xl font-bold text-pink-600 hover:text-pink-700 transition">
-            BeautyShop
+            BeautyStore-Nguyễn Danh Trường 
         </a>
 
         <!-- MENU -->
@@ -233,7 +233,7 @@
 
     <!-- COPYRIGHT -->
     <div class="border-t border-gray-600 py-6 text-center text-sm text-gray-400">
-        <p class="text-white font-semibold text-lg">BeautyShop</p>
+        <p class="text-white font-semibold text-lg">BeautyStore-Nguyễn Danh Trường </p>
         <p>
             © {{ date('Y') }} BeautyShop – Đồ án tốt nghiệp <br>
             Nguyễn Danh Trường – 2210900071 – K22CNT4

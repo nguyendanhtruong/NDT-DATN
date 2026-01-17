@@ -3,58 +3,73 @@
 @section('title','Sửa trang')
 
 @section('content')
+
 <h1 class="text-2xl font-bold mb-6">✏️ Sửa trang</h1>
 
 @if(session('success'))
-    <div class="mb-4 bg-green-100 text-green-700 p-3 rounded">
+    <div class="bg-green-100 text-green-700 p-4 rounded mb-6">
         {{ session('success') }}
     </div>
 @endif
 
-<form action="{{ route('admin.pages.update', $page) }}"
-      method="POST"
+<form method="POST"
+      action="{{ route('admin.pages.update',$page) }}"
       enctype="multipart/form-data"
       class="bg-white p-6 rounded-xl shadow space-y-6">
-    @csrf
-    @method('PUT')
+@csrf
+@method('PUT')
 
-    <div>
-        <label class="font-semibold">Tiêu đề</label>
-        <input type="text" name="title"
-               value="{{ $page->title }}"
-               class="w-full border p-3 rounded"
-               required>
-    </div>
+{{-- TIÊU ĐỀ --}}
+<div>
+    <label class="font-semibold">Tiêu đề</label>
+    <input type="text"
+           name="title"
+           value="{{ old('title',$page->title) }}"
+           class="w-full border rounded px-4 py-2">
+</div>
 
-    <div>
-        <label class="font-semibold">Ảnh đại diện</label>
-        @if($page->image)
-            <img src="{{ asset('storage/'.$page->image) }}"
-                 class="w-40 mb-3 rounded">
-        @endif
-        <input type="file" name="image"
-               class="w-full border p-2 rounded">
-    </div>
+{{-- ẢNH CHÍNH --}}
+<div>
+    <label class="font-semibold">Ảnh banner</label>
 
-    <div>
-        <label class="font-semibold">Nội dung</label>
-        <textarea name="content" rows="8"
-                  class="w-full border p-3 rounded"
-                  required>{{ $page->content }}</textarea>
-    </div>
+    @if($page->image)
+        <img src="{{ asset('storage/'.$page->image) }}"
+             class="w-48 rounded-xl mb-3">
+    @endif
 
-    <div>
-        <label class="font-semibold">Trạng thái</label>
-        <select name="status" class="border p-3 rounded">
-            <option value="1" @selected($page->status==1)>Hiển thị</option>
-            <option value="0" @selected($page->status==0)>Ẩn</option>
-        </select>
-    </div>
+    <input type="file" name="image"
+           class="w-full border rounded px-4 py-2">
+</div>
 
-    <div class="text-right">
-        <button class="bg-pink-600 text-white px-6 py-3 rounded-lg">
-            💾 Cập nhật
-        </button>
-    </div>
+{{-- NỘI DUNG GỐC (KHÔNG GALLERY) --}}
+<div>
+    <label class="font-semibold">Nội dung</label>
+    <textarea name="content" rows="8"
+              class="w-full border rounded px-4 py-2">
+{{ old('content', preg_replace('/<hr>.*$/s', '', $page->content)) }}
+    </textarea>
+</div>
+
+{{-- ẢNH PHỤ --}}
+<div>
+    <label class="font-semibold">Ảnh phụ (chọn nhiều)</label>
+    <input type="file" name="images[]" multiple
+           class="w-full border rounded px-4 py-2">
+</div>
+
+{{-- TRẠNG THÁI --}}
+<div>
+    <label class="font-semibold">Trạng thái</label>
+    <select name="status" class="border rounded px-4 py-2">
+        <option value="1" {{ $page->status==1?'selected':'' }}>Hiển thị</option>
+        <option value="0" {{ $page->status==0?'selected':'' }}>Ẩn</option>
+    </select>
+</div>
+
+<button class="px-6 py-2 bg-pink-600 text-white rounded">
+    💾 Lưu thay đổi
+</button>
+
 </form>
+
 @endsection

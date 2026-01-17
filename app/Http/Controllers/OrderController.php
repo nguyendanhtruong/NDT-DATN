@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
-    /**
-     * Danh sách đơn hàng của user
-     */
+    /* ==========================
+     | DANH SÁCH ĐƠN HÀNG USER
+     ========================== */
     public function index()
     {
         $orders = Order::where('user_id', Auth::id())
@@ -25,28 +25,25 @@ class OrderController extends Controller
         return view('client.orders.index', compact('orders'));
     }
 
-    /**
-     * Chi tiết đơn hàng
-     */
+    /* ==========================
+     | CHI TIẾT ĐƠN HÀNG
+     ========================== */
     public function show(Order $order)
     {
-        // 🔒 Bảo mật: chỉ chủ đơn mới xem được
         if ($order->user_id !== Auth::id()) {
             abort(403, 'Bạn không có quyền xem đơn hàng này');
         }
 
-        // ✅ LOAD ĐỦ QUAN HỆ ĐỂ HIỂN THỊ ẢNH
         $order->load('details.product');
 
         return view('client.orders.show', compact('order'));
     }
 
-    /**
-     * Xử lý đặt hàng
-     */
+    /* ==========================
+     | ĐẶT HÀNG
+     ========================== */
     public function store(Request $request)
     {
-        // 1️⃣ Validate dữ liệu đầu vào
         $validated = $request->validate([
             'customer_name'     => 'required|string|max:100',
             'customer_phone'    => 'required|string|max:20',
@@ -56,17 +53,16 @@ class OrderController extends Controller
             'note'              => 'nullable|string|max:1000',
         ]);
 
-        // 2️⃣ Lấy giỏ hàng của user
         $cartItems = Cart::with('product')
             ->where('user_id', Auth::id())
             ->get();
 
         if ($cartItems->isEmpty()) {
-            return redirect()->route('cart')
+            return redirect()
+                ->route('cart.index')
                 ->with('error', 'Giỏ hàng của bạn đang trống!');
         }
 
-        // 3️⃣ Tính tổng tiền
         $subtotal = $cartItems->sum(
             fn ($item) => $item->price_at_cart * $item->quantity
         );
@@ -78,11 +74,10 @@ class OrderController extends Controller
         DB::beginTransaction();
 
         try {
-            // 4️⃣ Sinh mã đơn hàng (an toàn khi concurrent)
+            // 🔐 Sinh mã đơn
             $lastId = Order::lockForUpdate()->max('id') ?? 0;
             $orderCode = 'BG' . str_pad($lastId + 1, 6, '0', STR_PAD_LEFT);
 
-            // 5️⃣ Tạo đơn hàng
             $order = Order::create([
                 'order_code'       => $orderCode,
                 'user_id'          => Auth::id(),
@@ -99,34 +94,41 @@ class OrderController extends Controller
                 'note'             => $validated['note'] ?? null,
             ]);
 
-            // 6️⃣ Tạo chi tiết đơn + cập nhật kho
             foreach ($cartItems as $item) {
-
                 $product = $item->product;
 
-                // Kiểm tra tồn kho
-                if (!$product || $product->stock < $item->quantity) {
+                if (!$product) {
+                    throw new \Exception('Sản phẩm không tồn tại');
+                }
+
+                // ❌ Không đủ kho
+                if ($product->stock < $item->quantity) {
                     throw new \Exception(
                         "Sản phẩm {$product->name} không đủ tồn kho"
                     );
                 }
 
-                // Lưu snapshot chi tiết đơn
+                // ❌ HẾT HẠN SỬ DỤNG (DÙNG ACCESSOR)
+                if ($product->is_expired) {
+                    throw new \Exception(
+                        "Sản phẩm {$product->name} đã hết hạn sử dụng"
+                    );
+                }
+
                 OrderDetail::create([
-                    'order_id'       => $order->id,
-                    'product_id'     => $product->id,
-                    'product_name'   => $product->name,
-                    'product_image'  => $product->image, // chỉ lưu tên file
-                    'price'          => $item->price_at_cart,
-                    'quantity'       => $item->quantity,
-                    'subtotal'       => $item->price_at_cart * $item->quantity,
+                    'order_id'      => $order->id,
+                    'product_id'    => $product->id,
+                    'product_name'  => $product->name,
+                    'product_image' => $product->image,
+                    'price'         => $item->price_at_cart,
+                    'quantity'      => $item->quantity,
+                    'subtotal'      => $item->price_at_cart * $item->quantity,
                 ]);
 
-                // Cập nhật kho
+                // 🔻 Trừ kho
                 $product->decrement('stock', $item->quantity);
                 $product->increment('sold', $item->quantity);
 
-                // Ghi lịch sử xuất kho
                 StockHistory::create([
                     'product_id'      => $product->id,
                     'reference_type'  => 'sale',
@@ -137,12 +139,11 @@ class OrderController extends Controller
                 ]);
             }
 
-            // 7️⃣ Xóa giỏ hàng
+            // 🧹 Xoá giỏ hàng
             Cart::where('user_id', Auth::id())->delete();
 
             DB::commit();
 
-            // 8️⃣ Điều hướng sang trang chi tiết đơn
             return redirect()
                 ->route('orders.show', $order->id)
                 ->with('success', '🎉 Đặt hàng thành công!');
@@ -150,14 +151,64 @@ class OrderController extends Controller
         } catch (\Exception $e) {
 
             DB::rollBack();
+            Log::error('[ORDER ERROR] ' . $e->getMessage());
 
-            Log::error(
-                '[ORDER ERROR] UserID: ' . Auth::id() .
-                ' | Message: ' . $e->getMessage()
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    /* ==========================
+     | USER HUỶ ĐƠN (CHỈ PENDING)
+     ========================== */
+    public function cancel(Order $order)
+    {
+        if ($order->user_id !== Auth::id()) {
+            abort(403, 'Bạn không có quyền huỷ đơn hàng này');
+        }
+
+        if ($order->status !== 'pending') {
+            return back()->with(
+                'error',
+                'Chỉ có thể huỷ đơn hàng khi đang chờ xác nhận!'
             );
+        }
 
-            return redirect()->back()
-                ->with('error', 'Đặt hàng thất bại! ' . $e->getMessage());
+        DB::beginTransaction();
+
+        try {
+            $order->load('details.product');
+
+            foreach ($order->details as $item) {
+                if ($item->product) {
+                    $item->product->increment('stock', $item->quantity);
+                    $item->product->decrement('sold', $item->quantity);
+
+                    StockHistory::create([
+                        'product_id'      => $item->product_id,
+                        'reference_type'  => 'return',
+                        'reference_id'    => $order->id,
+                        'quantity_change' => $item->quantity,
+                        'quantity_after'  => $item->product->stock,
+                        'note'            => "Khách huỷ đơn {$order->order_code}",
+                    ]);
+                }
+            }
+
+            $order->update([
+                'status'         => 'cancelled',
+                'payment_status' => 'unpaid',
+            ]);
+
+            DB::commit();
+
+            return back()->with('success', '✅ Huỷ đơn hàng thành công');
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+            Log::error('[ORDER CANCEL ERROR] ' . $e->getMessage());
+
+            return back()->with('error', 'Huỷ đơn hàng thất bại');
         }
     }
 }
