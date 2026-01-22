@@ -21,7 +21,7 @@ class PurchaseOrderController extends Controller
     {
         $purchaseOrders = PurchaseOrder::with('supplier', 'creator')
             ->orderByDesc('id')
-            ->get();
+            ->paginate(20);
 
         return view('admin.purchase_orders.index', compact('purchaseOrders'));
     }
@@ -47,13 +47,20 @@ class PurchaseOrderController extends Controller
     {
         $request->validate([
             'purchase_code' => 'required|unique:purchase_orders,purchase_code',
+            'supplier_id'   => 'nullable|exists:suppliers,id',
             'import_date'   => 'required|date',
-            'products'      => 'required|array',
+            'products'      => 'required|array|min:1',
+
+            'products.*.product_id'  => 'required|exists:products,id',
+            'products.*.quantity'    => 'required|integer|min:1',
+            'products.*.unit_price'  => 'required|numeric|min:0',
+            'products.*.expiry_date' => 'nullable|date|after:import_date',
+            'products.*.batch_number'=> 'nullable|string|max:50',
         ]);
 
         DB::transaction(function () use ($request) {
 
-            // 1. Tạo phiếu nhập
+            // 1️⃣ Tạo phiếu nhập
             $purchaseOrder = PurchaseOrder::create([
                 'purchase_code' => $request->purchase_code,
                 'supplier_id'   => $request->supplier_id,
@@ -64,18 +71,10 @@ class PurchaseOrderController extends Controller
                 'created_by'    => Auth::id(),
             ]);
 
-            // 2. Thêm chi tiết + tính tổng tiền
+            // 2️⃣ Chi tiết phiếu nhập
             $totalAmount = 0;
 
             foreach ($request->products as $item) {
-                if (
-                    empty($item['product_id']) ||
-                    empty($item['quantity']) ||
-                    empty($item['unit_price']) ||
-                    $item['quantity'] <= 0
-                ) {
-                    continue;
-                }
 
                 $subtotal = $item['quantity'] * $item['unit_price'];
 
@@ -85,12 +84,16 @@ class PurchaseOrderController extends Controller
                     'quantity'          => $item['quantity'],
                     'unit_price'        => $item['unit_price'],
                     'subtotal'          => $subtotal,
+                    'batch_number'      => $item['batch_number'] ?? null,
+                    'expiry_date'       => $item['expiry_date'] ?? null,
+                    'origin'            => $item['origin'] ?? null,
+                    'note'              => $item['note'] ?? null,
                 ]);
 
                 $totalAmount += $subtotal;
             }
 
-            // 3. Cập nhật tổng tiền
+            // 3️⃣ Cập nhật tổng tiền
             $purchaseOrder->update([
                 'total_amount' => $totalAmount
             ]);
@@ -98,7 +101,7 @@ class PurchaseOrderController extends Controller
 
         return redirect()
             ->route('admin.purchase-orders.index')
-            ->with('success', 'Tạo phiếu nhập thành công');
+            ->with('success', '✅ Tạo phiếu nhập thành công');
     }
 
     /* =========================
@@ -123,10 +126,9 @@ class PurchaseOrderController extends Controller
     ========================= */
     public function edit(PurchaseOrder $purchaseOrder)
     {
-        // Không cho sửa khi đã nhập kho
         if ($purchaseOrder->status === 'imported') {
             return redirect()
-                ->route('admin.purchase-orders.show', $purchaseOrder->id)
+                ->route('admin.purchase-orders.show', $purchaseOrder)
                 ->with('error', 'Phiếu đã nhập kho, không thể chỉnh sửa');
         }
 
@@ -155,7 +157,7 @@ class PurchaseOrderController extends Controller
 
             $oldStatus = $purchaseOrder->status;
 
-            // 1. Cập nhật thông tin phiếu
+            // 1️⃣ Cập nhật phiếu
             $purchaseOrder->update([
                 'supplier_id' => $request->supplier_id,
                 'import_date' => $request->import_date,
@@ -163,22 +165,25 @@ class PurchaseOrderController extends Controller
                 'status'      => $request->status,
             ]);
 
-            // 2. Nếu chuyển sang IMPORTED → nhập kho
+            // 2️⃣ CHỈ NHẬP KHO 1 LẦN DUY NHẤT
             if ($oldStatus !== 'imported' && $request->status === 'imported') {
 
                 foreach ($purchaseOrder->details as $detail) {
+
                     $product = $detail->product;
 
-                    // Cộng kho
+                    // 🔺 Cộng tồn kho
                     $product->increment('stock', $detail->quantity);
 
-                    // Lịch sử kho
+                    // 🧾 Ghi lịch sử kho (CÓ HẠN SỬ DỤNG)
                     StockHistory::create([
                         'product_id'      => $product->id,
                         'reference_type'  => 'import',
                         'reference_id'    => $purchaseOrder->id,
                         'quantity_change' => $detail->quantity,
                         'quantity_after'  => $product->stock,
+                        'batch_number'    => $detail->batch_number,
+                        'expiry_date'     => $detail->expiry_date,
                         'note'            => 'Nhập kho từ phiếu ' . $purchaseOrder->purchase_code,
                         'created_by'      => Auth::id(),
                     ]);
@@ -187,8 +192,8 @@ class PurchaseOrderController extends Controller
         });
 
         return redirect()
-            ->route('admin.purchase-orders.show', $purchaseOrder->id)
-            ->with('success', 'Cập nhật phiếu nhập thành công');
+            ->route('admin.purchase-orders.show', $purchaseOrder)
+            ->with('success', '✅ Cập nhật phiếu nhập thành công');
     }
 
     /* =========================
@@ -197,15 +202,14 @@ class PurchaseOrderController extends Controller
     public function destroy(PurchaseOrder $purchaseOrder)
     {
         if ($purchaseOrder->status === 'imported') {
-            return back()->with(
-                'error',
-                'Không thể xoá phiếu đã nhập kho'
-            );
+            return back()->with('error', 'Không thể xoá phiếu đã nhập kho');
         }
 
-        $purchaseOrder->details()->delete();
-        $purchaseOrder->delete();
+        DB::transaction(function () use ($purchaseOrder) {
+            $purchaseOrder->details()->delete();
+            $purchaseOrder->delete();
+        });
 
-        return back()->with('success', 'Đã xoá phiếu nhập');
+        return back()->with('success', '🗑️ Đã xoá phiếu nhập');
     }
 }

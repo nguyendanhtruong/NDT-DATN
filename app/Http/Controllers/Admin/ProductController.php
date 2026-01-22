@@ -13,14 +13,52 @@ use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
-    public function index()
+    /* =========================
+        DANH SÁCH + TÌM KIẾM + LỌC
+    ========================= */
+    public function index(Request $request)
     {
-        $products = Product::with('category','brand','images')
-            ->latest()->paginate(10);
+        $query = Product::with([
+    'category',
+    'brand',
+    'images',
+    'stockHistories' // ✅ BẮT BUỘC để lấy hạn sử dụng
+]);
 
-        return view('admin.products.index', compact('products'));
+        // 🔍 tìm theo tên
+        if ($request->filled('keyword')) {
+            $query->where('name','like','%'.$request->keyword.'%');
+        }
+
+        // 📂 lọc danh mục
+        if ($request->filled('category_id')) {
+            $query->where('category_id',$request->category_id);
+        }
+
+        // 🏷️ lọc thương hiệu
+        if ($request->filled('brand_id')) {
+            $query->where('brand_id',$request->brand_id);
+        }
+
+        // 👁️ lọc trạng thái
+        if ($request->filled('status')) {
+            $query->where('status',$request->status);
+        }
+
+        $products = $query->latest()
+            ->paginate(10)
+            ->appends($request->query());
+
+        return view('admin.products.index', [
+            'products'   => $products,
+            'categories' => Category::all(),
+            'brands'     => Brand::all(),
+        ]);
     }
 
+    /* =========================
+        FORM TẠO
+    ========================= */
     public function create()
     {
         return view('admin.products.create', [
@@ -29,29 +67,40 @@ class ProductController extends Controller
         ]);
     }
 
+    /* =========================
+        LƯU SẢN PHẨM
+    ========================= */
     public function store(Request $request)
     {
         $request->validate([
-            'name'        => 'required|string|max:255',
-            'price'       => 'required|numeric|min:0',
-            'category_id' => 'required|exists:categories,id',
-            'brand_id'    => 'nullable|exists:brands,id',
-            'image'       => 'required|image|mimes:jpg,jpeg,png,webp',
-            'gallery.*'   => 'nullable|image|mimes:jpg,jpeg,png,webp',
-            'stock'       => 'nullable|integer|min:0'
+            'name'              => 'required|string|max:255',
+            'price'             => 'required|numeric|min:0',
+            'sale_price'        => 'nullable|numeric|min:0',
+            'category_id'       => 'required|exists:categories,id',
+            'brand_id'          => 'nullable|exists:brands,id',
+            'image'             => 'required|image|mimes:jpg,jpeg,png,webp',
+            'gallery.*'         => 'nullable|image|mimes:jpg,jpeg,png,webp',
+            'stock'             => 'nullable|integer|min:0',
+            'short_description' => 'nullable|string|max:500',
+            'description'       => 'nullable|string',
         ]);
 
         DB::beginTransaction();
 
         try {
-            /* ===== ẢNH CHÍNH ===== */
+            // ===== SLUG KHÔNG TRÙNG =====
+            $slug = Str::slug($request->name);
+            $count = Product::where('slug','like',$slug.'%')->count();
+            if ($count) $slug .= '-'.($count+1);
+
+            // ===== ẢNH CHÍNH =====
             $mainName = time().'_'.$request->image->getClientOriginalName();
             $request->image->move(public_path('uploads/products/main'), $mainName);
 
-            /* ===== LƯU SẢN PHẨM ===== */
+            // ===== LƯU PRODUCT =====
             $product = Product::create([
                 'name'              => $request->name,
-                'slug'              => Str::slug($request->name),
+                'slug'              => $slug,
                 'price'             => $request->price,
                 'sale_price'        => $request->sale_price,
                 'category_id'       => $request->category_id,
@@ -59,13 +108,11 @@ class ProductController extends Controller
                 'image'             => $mainName,
                 'stock'             => $request->stock ?? 0,
                 'status'            => $request->status ?? 1,
-
-                // ✅ BẮT BUỘC PHẢI CÓ
                 'short_description' => $request->short_description,
                 'description'       => $request->description,
             ]);
 
-            /* ===== ẢNH PHỤ ===== */
+            // ===== ẢNH PHỤ =====
             if ($request->hasFile('gallery')) {
                 $order = 0;
                 foreach ($request->gallery as $img) {
@@ -81,17 +128,18 @@ class ProductController extends Controller
             }
 
             DB::commit();
-
-            return redirect()
-                ->route('admin.products.index')
+            return redirect()->route('admin.products.index')
                 ->with('success','Thêm sản phẩm thành công');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors('Có lỗi xảy ra khi thêm sản phẩm');
+            return back()->withErrors('Có lỗi xảy ra');
         }
     }
 
+    /* =========================
+        FORM SỬA
+    ========================= */
     public function edit(Product $product)
     {
         $product->load('images');
@@ -103,52 +151,60 @@ class ProductController extends Controller
         ]);
     }
 
+    /* =========================
+        CẬP NHẬT
+    ========================= */
     public function update(Request $request, Product $product)
     {
         $request->validate([
-            'name'        => 'required|string|max:255',
-            'price'       => 'required|numeric|min:0',
-            'category_id' => 'required|exists:categories,id',
-            'brand_id'    => 'nullable|exists:brands,id',
-            'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp',
-            'gallery.*'   => 'nullable|image|mimes:jpg,jpeg,png,webp',
-            'stock'       => 'nullable|integer|min:0'
+            'name'              => 'required|string|max:255',
+            'price'             => 'required|numeric|min:0',
+            'sale_price'        => 'nullable|numeric|min:0',
+            'category_id'       => 'required|exists:categories,id',
+            'brand_id'          => 'nullable|exists:brands,id',
+            'image'             => 'nullable|image|mimes:jpg,jpeg,png,webp',
+            'gallery.*'         => 'nullable|image|mimes:jpg,jpeg,png,webp',
+            'stock'             => 'nullable|integer|min:0',
+            'short_description' => 'nullable|string|max:500',
+            'description'       => 'nullable|string',
         ]);
 
         DB::beginTransaction();
 
         try {
-            /* ===== ẢNH CHÍNH ===== */
-            if ($request->hasFile('image')) {
-                if ($product->image && file_exists(public_path('uploads/products/main/'.$product->image))) {
-                    unlink(public_path('uploads/products/main/'.$product->image));
-                }
+            // ===== SLUG KHÔNG TRÙNG =====
+            $slug = Str::slug($request->name);
+            $count = Product::where('slug','like',$slug.'%')
+                ->where('id','!=',$product->id)
+                ->count();
+            if ($count) $slug .= '-'.($count+1);
 
+            $data = [
+                    'name'              => $request->name,
+                    'slug'              => $slug,
+                    'price'             => $request->price,
+                    'sale_price'        => $request->sale_price,
+                    'category_id'       => $request->category_id,
+                    'brand_id'          => $request->brand_id,
+                    'status'            => $request->status ?? 1,
+                    'short_description' => $request->short_description,
+                    'description'       => $request->description,
+                ];
+
+
+            // ===== ẢNH CHÍNH =====
+            if ($request->hasFile('image')) {
+                @unlink(public_path('uploads/products/main/'.$product->image));
                 $mainName = time().'_'.$request->image->getClientOriginalName();
                 $request->image->move(public_path('uploads/products/main'), $mainName);
-                $product->image = $mainName;
+                $data['image'] = $mainName;
             }
 
-            /* ===== UPDATE DATA ===== */
-            $product->update([
-                'name'              => $request->name,
-                'slug'              => Str::slug($request->name),
-                'price'             => $request->price,
-                'sale_price'        => $request->sale_price,
-                'stock'             => $request->stock ?? 0,
-                'category_id'       => $request->category_id,
-                'brand_id'          => $request->brand_id,
-                'status'            => $request->status ?? 1,
+            $product->update($data);
 
-                // ✅ BẮT BUỘC
-                'short_description' => $request->short_description,
-                'description'       => $request->description,
-            ]);
-
-            /* ===== THÊM ẢNH PHỤ ===== */
+            // ===== THÊM ẢNH PHỤ =====
             if ($request->hasFile('gallery')) {
-                $order = $product->images()->max('sort_order') + 1;
-
+                $order = ($product->images()->max('sort_order') ?? 0) + 1;
                 foreach ($request->gallery as $img) {
                     $name = time().'_'.$order.'_'.$img->getClientOriginalName();
                     $img->move(public_path('uploads/products/gallery'), $name);
@@ -162,26 +218,25 @@ class ProductController extends Controller
             }
 
             DB::commit();
-            return back()->with('success','Cập nhật sản phẩm thành công');
+            return back()->with('success','Cập nhật thành công');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors('Có lỗi xảy ra khi cập nhật');
+            return back()->withErrors('Có lỗi xảy ra');
         }
     }
 
+    /* =========================
+        XOÁ
+    ========================= */
     public function destroy(Product $product)
     {
         $product->load('images');
 
-        if ($product->image && file_exists(public_path('uploads/products/main/'.$product->image))) {
-            unlink(public_path('uploads/products/main/'.$product->image));
-        }
+        @unlink(public_path('uploads/products/main/'.$product->image));
 
         foreach ($product->images as $img) {
-            if (file_exists(public_path('uploads/products/gallery/'.$img->image))) {
-                unlink(public_path('uploads/products/gallery/'.$img->image));
-            }
+            @unlink(public_path('uploads/products/gallery/'.$img->image));
         }
 
         $product->delete();

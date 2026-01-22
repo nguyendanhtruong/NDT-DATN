@@ -5,6 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+// ✅ IMPORT ĐẦY ĐỦ – HẾT LỖI IDE
+use App\Models\Shipping;
+use App\Models\Invoice;
 
 class Order extends Model
 {
@@ -24,11 +29,12 @@ class Order extends Model
         'payment_method',
         'payment_status',
         'note',
+        'invoice_id',
     ];
 
-    /**
-     * Ép kiểu dữ liệu
-     */
+    /* ======================
+     | CASTS
+     ====================== */
     protected $casts = [
         'total_amount'    => 'decimal:2',
         'shipping_fee'    => 'decimal:2',
@@ -39,37 +45,48 @@ class Order extends Model
      | RELATIONSHIPS
      ====================== */
 
-    /**
-     * Một đơn hàng có nhiều chi tiết đơn hàng
-     */
+    /** Chi tiết đơn hàng */
     public function details(): HasMany
     {
-        return $this->hasMany(OrderDetail::class, 'order_id', 'id');
+        return $this->hasMany(OrderDetail::class);
     }
 
-    /**
-     * Người đặt hàng
-     */
+    /** Người đặt hàng */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class);
+    }
+
+    /** Vận đơn (1–1) */
+    public function shipping(): HasOne
+    {
+        return $this->hasOne(Shipping::class, 'order_id');
+    }
+
+    /** Hóa đơn (1–1 – CHUẨN) */
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class, 'order_id');
     }
 
     /* ======================
-     | ACCESSORS (OPTIONAL BUT GOOD)
+     | ACCESSORS
      ====================== */
 
-    /**
-     * Tổng tiền hàng (chưa ship, chưa giảm)
-     */
+    /** Tạm tính (chưa ship, chưa giảm) */
     public function getSubtotalAttribute(): float
     {
-        return (float) ($this->total_amount - $this->shipping_fee + $this->discount_amount);
+        return max(
+            0,
+            (float) (
+                $this->total_amount
+                - $this->shipping_fee
+                + $this->discount_amount
+            )
+        );
     }
 
-    /**
-     * Text trạng thái đơn hàng (tiếng Việt)
-     */
+    /** Text trạng thái đơn hàng */
     public function getStatusTextAttribute(): string
     {
         return match ($this->status) {
@@ -81,5 +98,51 @@ class Order extends Model
             'returned'  => 'Hoàn hàng',
             default     => ucfirst($this->status),
         };
+    }
+
+    /** Text trạng thái vận chuyển */
+    public function getShippingStatusTextAttribute(): string
+    {
+        if (!$this->shipping) {
+            return 'Chưa tạo vận đơn';
+        }
+
+        return match ($this->shipping->shipping_status) {
+            'created'     => 'Đã tạo vận đơn',
+            'picked'      => 'Đã lấy hàng',
+            'in_transit'  => 'Đang giao',
+            'delivered'   => 'Giao thành công',
+            'failed'      => 'Giao thất bại',
+            'returned'    => 'Hoàn hàng',
+            default       => ucfirst($this->shipping->shipping_status),
+        };
+    }
+
+    /* ======================
+     | BUSINESS HELPERS
+     ====================== */
+
+    /** Có được tạo vận đơn không */
+    public function canCreateShipping(): bool
+    {
+        return !$this->shipping && $this->status === 'confirmed';
+    }
+
+    /** Đơn đã giao */
+    public function isDelivered(): bool
+    {
+        return $this->status === 'delivered';
+    }
+
+    /** Đơn đang giao */
+    public function isShipping(): bool
+    {
+        return $this->status === 'shipping';
+    }
+
+    /** Có thể tạo hóa đơn */
+    public function canCreateInvoice(): bool
+    {
+        return $this->isDelivered() && !$this->invoice;
     }
 }

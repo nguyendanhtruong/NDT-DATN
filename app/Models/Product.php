@@ -8,7 +8,8 @@ use App\Models\{
     ProductImage,
     Category,
     Brand,
-    Review
+    Review,
+    StockHistory
 };
 
 class Product extends Model
@@ -69,7 +70,7 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
-    // Tất cả đánh giá
+    // Đánh giá
     public function reviews()
     {
         return $this->hasMany(Review::class);
@@ -79,8 +80,13 @@ class Product extends Model
     public function approvedReviews()
     {
         return $this->hasMany(Review::class)
-                    ->where('status', 1)
-                    ->latest();
+                    ->where('status', 1);
+    }
+
+    // 📦 Lịch sử kho (có hạn sử dụng)
+    public function stockHistories()
+    {
+        return $this->hasMany(StockHistory::class);
     }
 
     /* =======================
@@ -110,7 +116,7 @@ class Product extends Model
      ======================= */
 
     /**
-     * URL ảnh chính
+     * 🖼 URL ảnh chính
      */
     public function getImageUrlAttribute()
     {
@@ -126,7 +132,7 @@ class Product extends Model
     }
 
     /**
-     * Giá hiển thị (ưu tiên giá sale)
+     * 💰 Giá hiển thị (ưu tiên giá sale)
      */
     public function getDisplayPriceAttribute()
     {
@@ -136,7 +142,7 @@ class Product extends Model
     }
 
     /**
-     * Có đang giảm giá không?
+     * 🔥 Có đang giảm giá không?
      */
     public function getIsOnSaleAttribute()
     {
@@ -163,7 +169,7 @@ class Product extends Model
     }
 
     /**
-     * Trạng thái kho
+     * 📦 Trạng thái kho
      */
     public function getStockStatusAttribute()
     {
@@ -176,5 +182,52 @@ class Product extends Model
         }
 
         return 'Còn hàng';
+    }
+
+    /**
+     * 📅 Hạn sử dụng gần nhất (FIFO – chưa hết hạn – còn hàng)
+     */
+    public function getNearestExpiryAttribute()
+    {
+        return $this->stockHistories()
+            ->whereNotNull('expiry_date')
+            ->where('quantity_after', '>', 0)
+            ->whereDate('expiry_date', '>=', now())
+            ->orderBy('expiry_date')
+            ->value('expiry_date');
+    }
+
+    /**
+     * ⚠️ Trạng thái hạn sử dụng
+     */
+    public function getExpiryStatusAttribute()
+    {
+        $expiry = $this->nearest_expiry;
+
+        if (!$expiry) {
+            return 'Không có hạn';
+        }
+
+        $days = now()->diffInDays($expiry, false);
+
+        if ($days < 0) {
+            return 'Hết hạn';
+        }
+
+        if ($days <= 30) {
+            return 'Sắp hết hạn';
+        }
+
+        return 'Còn hạn';
+    }
+
+    /**
+     * ⏳ Số ngày còn lại trước khi hết hạn
+     */
+    public function getExpiryDaysLeftAttribute()
+    {
+        return $this->nearest_expiry
+            ? now()->diffInDays($this->nearest_expiry, false)
+            : null;
     }
 }

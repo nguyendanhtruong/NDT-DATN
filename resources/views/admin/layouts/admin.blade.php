@@ -93,7 +93,12 @@
                 <i class="fa-solid fa-file-invoice-dollar w-4"></i>
                 Hóa đơn
             </a>
-
+            <a href="{{ route('admin.shippings.index') }}"
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+               {{ request()->routeIs('admin.shippings.*') ? 'menu-active' : '' }}">
+                <i class="fa-solid fa-truck w-4"></i>
+                Vận đơn
+            </a>
             <!-- KHO -->
             <div class="mt-6 text-gray-400 uppercase text-xs px-2">Kho & Nhập</div>
 

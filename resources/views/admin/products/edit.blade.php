@@ -15,7 +15,6 @@
     </div>
 @endif
 
-{{-- ================= LỖI ================= --}}
 @if ($errors->any())
     <div class="bg-red-100 border border-red-400 text-red-700 p-4 rounded-xl mb-6">
         <ul class="list-disc pl-5">
@@ -26,7 +25,6 @@
     </div>
 @endif
 
-{{-- ================= FORM CẬP NHẬT ================= --}}
 <form method="POST"
       action="{{ route('admin.products.update', $product->id) }}"
       enctype="multipart/form-data"
@@ -35,7 +33,7 @@
     @csrf
     @method('PUT')
 
-    {{-- TÊN --}}
+    {{-- ================= THÔNG TIN CƠ BẢN ================= --}}
     <div>
         <label class="block font-bold mb-2">Tên sản phẩm *</label>
         <input type="text"
@@ -52,8 +50,8 @@
             <input type="number"
                    name="price"
                    value="{{ old('price', $product->price) }}"
-                   class="w-full border rounded-xl p-4"
                    min="0"
+                   class="w-full border rounded-xl p-4"
                    required>
         </div>
 
@@ -62,19 +60,21 @@
             <input type="number"
                    name="sale_price"
                    value="{{ old('sale_price', $product->sale_price) }}"
-                   class="w-full border rounded-xl p-4"
-                   min="0">
+                   min="0"
+                   class="w-full border rounded-xl p-4">
         </div>
     </div>
 
     {{-- KHO --}}
     <div>
-        <label class="block font-bold mb-2">Số lượng tồn kho</label>
+        <label class="block font-bold mb-2">Tồn kho hiện tại</label>
         <input type="number"
-               name="stock"
-               value="{{ old('stock', $product->stock) }}"
-               min="0"
-               class="w-full border rounded-xl p-4">
+               value="{{ $product->stock }}"
+               disabled
+               class="w-full border rounded-xl p-4 bg-gray-100">
+        <p class="text-sm text-gray-500 mt-1">
+            Tồn kho được cập nhật tự động từ nhập kho & bán hàng
+        </p>
     </div>
 
     {{-- DANH MỤC + THƯƠNG HIỆU --}}
@@ -108,7 +108,36 @@
         </div>
     </div>
 
-    {{-- ẢNH CHÍNH --}}
+    {{-- ================= HẠN SỬ DỤNG (READ ONLY) ================= --}}
+    <div class="bg-blue-50 p-6 rounded-xl">
+        <h3 class="font-bold mb-3 text-blue-700">
+            ⏳ Thông tin hạn sử dụng (theo lô nhập)
+        </h3>
+
+        @if($product->expiry_status === 'Hết hạn')
+            <span class="px-3 py-2 bg-red-100 text-red-700 rounded font-semibold">
+                ❌ Sản phẩm đã hết hạn
+            </span>
+        @elseif($product->expiry_status === 'Sắp hết hạn')
+            <span class="px-3 py-2 bg-yellow-100 text-yellow-700 rounded font-semibold">
+                ⚠️ Còn {{ $product->expiry_days_left }} ngày
+            </span>
+        @elseif($product->expiry_status === 'Còn hạn')
+            <span class="px-3 py-2 bg-green-100 text-green-700 rounded font-semibold">
+                ✔ Hạn gần nhất: {{ optional($product->nearest_expiry)->format('d/m/Y') }}
+            </span>
+        @else
+            <span class="text-gray-500 italic">
+                Chưa có dữ liệu hạn sử dụng
+            </span>
+        @endif
+
+        <p class="text-sm text-gray-600 mt-2">
+            Hạn sử dụng được quản lý theo từng lô nhập kho (FIFO)
+        </p>
+    </div>
+
+    {{-- ================= ẢNH ================= --}}
     <div>
         <label class="block font-bold mb-2">Ảnh chính</label>
         <div class="flex items-center gap-6">
@@ -118,13 +147,12 @@
         </div>
     </div>
 
-    {{-- THÊM ẢNH PHỤ --}}
     <div>
-        <label class="block font-bold mb-2">Thêm ảnh phụ mới</label>
+        <label class="block font-bold mb-2">Thêm ảnh phụ</label>
         <input type="file" name="gallery[]" multiple accept="image/*">
     </div>
 
-    {{-- 🔥 MÔ TẢ NGẮN --}}
+    {{-- MÔ TẢ --}}
     <div>
         <label class="block font-bold mb-2">Mô tả ngắn</label>
         <textarea name="short_description"
@@ -132,7 +160,6 @@
                   class="w-full border rounded-xl p-4">{{ old('short_description', $product->short_description) }}</textarea>
     </div>
 
-    {{-- 🔥 MÔ TẢ CHI TIẾT --}}
     <div>
         <label class="block font-bold mb-2">Mô tả chi tiết</label>
         <textarea name="description"
@@ -141,14 +168,14 @@
     </div>
 
     {{-- TRẠNG THÁI --}}
-    <div class="flex items-center gap-6">
+    <div class="flex items-center gap-3">
         <input type="hidden" name="status" value="0">
         <label class="flex items-center gap-2 font-bold">
             <input type="checkbox"
                    name="status"
                    value="1"
                    {{ old('status', $product->status) == 1 ? 'checked' : '' }}>
-            Hiển thị
+            Hiển thị sản phẩm
         </label>
     </div>
 

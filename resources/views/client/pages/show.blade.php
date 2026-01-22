@@ -34,7 +34,7 @@
 
                             {{-- CHỮ CÁI CHÍNH --}}
                             <span class="text-7xl font-extrabold text-green-900 leading-none">
-                                B
+                                NDT
                             </span>
 
                             {{-- SLOGAN --}}

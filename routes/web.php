@@ -52,7 +52,8 @@ use App\Http\Controllers\Admin\{
     BlogController as AdminBlogController,
     SliderController,
     PageController as AdminPageController,
-    ContactController as AdminContactController
+    ContactController as AdminContactController,
+    ShippingController
 };
 
 /*
@@ -102,13 +103,11 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
 
-    /* ===== QUÊN MẬT KHẨU ===== */
     Route::get('/forgot-password', fn () => view('auth.forgot-password'))
         ->name('password.request');
 
     Route::post('/forgot-password', function (Request $request) {
         $request->validate(['email' => 'required|email']);
-
         $status = Password::sendResetLink($request->only('email'));
 
         return $status === Password::RESET_LINK_SENT
@@ -136,7 +135,6 @@ Route::middleware('guest')->group(function () {
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                 ])->setRememberToken(Str::random(60));
-
                 $user->save();
                 event(new PasswordReset($user));
             }
@@ -167,7 +165,7 @@ Route::post('/logout', function (Request $request) {
 */
 Route::middleware('auth')->group(function () {
 
-    /* ===== CART ===== */
+    /* CART */
     Route::prefix('cart')->name('cart.')->group(function () {
         Route::get('/', [CartController::class, 'index'])->name('index');
         Route::post('/add/{product}', [CartController::class, 'add'])->name('add');
@@ -176,21 +174,25 @@ Route::middleware('auth')->group(function () {
         Route::delete('/clear', [CartController::class, 'clear'])->name('clear');
     });
 
-    /* ===== CHECKOUT ===== */
+    /* CHECKOUT */
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 
-    /* ===== ORDERS ===== */
+    /* ORDERS */
     Route::prefix('orders')->name('orders.')->group(function () {
         Route::get('/', [OrderController::class, 'index'])->name('index');
         Route::get('/{order}', [OrderController::class, 'show'])->name('show');
         Route::post('/', [OrderController::class, 'store'])->name('store');
         Route::patch('/{order}/cancel', [OrderController::class, 'cancel'])->name('cancel');
+
+        // ✅ USER xác nhận đã nhận hàng
+        Route::patch('/{order}/received', [OrderController::class, 'confirmReceived'])
+            ->name('received');
     });
 
     Route::get('/order-success', fn () => view('client.checkout.success'))
         ->name('orders.success');
 
-    /* ===== PROFILE ===== */
+    /* PROFILE */
     Route::prefix('profile')->name('profile.')->group(function () {
         Route::get('/', [ProfileController::class, 'index'])->name('index');
         Route::get('/edit', [ProfileController::class, 'edit'])->name('edit');
@@ -199,9 +201,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password');
     });
 
-    /* ===== REVIEW ===== */
-    Route::post(
-        '/product/{product}/review',
+    /* REVIEW */
+    Route::post('/product/{product}/review',
         [ClientReviewController::class, 'store']
     )->name('product.review');
 });
@@ -219,8 +220,7 @@ Route::middleware(['auth','admin'])
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('products', AdminProductController::class);
-        Route::delete(
-            'products/images/{image}',
+        Route::delete('products/images/{image}',
             [ProductImageController::class, 'destroy']
         )->name('products.images.destroy');
 
@@ -233,8 +233,7 @@ Route::middleware(['auth','admin'])
         Route::resource('orders', AdminOrderController::class)
             ->only(['index','show','update','destroy']);
 
-        Route::post(
-            'orders/{order}/invoice',
+        Route::post('orders/{order}/invoice',
             [InvoiceController::class, 'createFromOrder']
         )->name('orders.invoice.create');
 
@@ -245,20 +244,50 @@ Route::middleware(['auth','admin'])
         Route::resource('suppliers', SupplierController::class);
 
         Route::resource('stock', StockController::class)->only(['index']);
-        Route::get(
-            'stock/{product}/history',
+        Route::get('stock/{product}/history',
             [StockController::class, 'history']
         )->name('stock.history');
 
         Route::resource('blogs', AdminBlogController::class);
         Route::resource('sliders', SliderController::class);
-
         Route::resource('pages', AdminPageController::class);
         Route::resource('contacts', AdminContactController::class)
             ->only(['index','show','update','destroy']);
 
-        Route::resource('users', UserController::class)
-            ->only(['index','show','update']);
+       Route::resource('users', UserController::class);
+
+
+/* ================= SHIPPING ================= */
+
+// Danh sách vận đơn
+Route::get('shippings',
+    [ShippingController::class, 'index']
+)->name('shippings.index');
+
+// Chi tiết vận đơn
+Route::get('shippings/{shipping}',
+    [ShippingController::class, 'show']
+)->name('shippings.show');
+
+// Tạo vận đơn cho đơn hàng
+Route::get('orders/{order}/shipping/create',
+    [ShippingController::class, 'create']
+)->name('shippings.create');
+
+Route::post('orders/{order}/shipping',
+    [ShippingController::class, 'store']
+)->name('shippings.store');
+
+// Cập nhật trạng thái vận chuyển
+Route::put('shippings/{shipping}',
+    [ShippingController::class, 'update']
+)->name('shippings.update');
+// XÁC NHẬN ĐÃ LẤY HÀNG (ADMIN)
+Route::post(
+    'shippings/{shipping}/pickup',
+    [ShippingController::class, 'pickup']
+)->name('shippings.pickup');
+
     });
 
 /*

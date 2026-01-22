@@ -14,11 +14,30 @@
 <header class="bg-white shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
 
-        <!-- LOGO -->
-        <a href="{{ route('home') }}"
-           class="text-3xl font-bold text-pink-600 hover:text-pink-700 transition">
-            BeautyStore-Nguyễn Danh Trường 
-        </a>
+<!-- LOGO -->
+<a href="{{ route('home') }}" class="flex items-center gap-3 group">
+
+    <!-- ICON -->
+    <div
+        class="w-11 h-11 rounded-full
+               bg-gradient-to-br from-pink-500 to-purple-600
+               flex items-center justify-center
+               text-white text-xl font-extrabold
+               shadow-lg
+               group-hover:scale-110 transition">
+        💄
+    </div>
+
+    <!-- TEXT -->
+    <div class="leading-tight">
+        <div class="text-2xl font-extrabold tracking-wide text-pink-600">
+            Beauty<span class="text-gray-800">Store</span>
+        </div>
+        <div class="text-xs text-gray-500">
+            Mỹ phẩm chính hãng
+        </div>
+    </div>
+</a>
 
         <!-- MENU -->
 <nav class="hidden md:flex items-center gap-8 text-gray-700 font-medium">

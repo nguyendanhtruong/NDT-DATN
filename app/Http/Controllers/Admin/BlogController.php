@@ -7,7 +7,7 @@ use App\Models\Blog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
-
+use Illuminate\Support\Facades\Auth;
 class BlogController extends Controller
 {
     // =========================
@@ -49,7 +49,7 @@ class BlogController extends Controller
             'short_description' => $request->input('short_description'),
             'content'           => $request->input('content'),
             'status'            => (int) $request->input('status'),
-            'author_id'         => auth()->id(),
+            'author_id'         => Auth::id(),
             'views'             => 0,
         ];
 

@@ -1,142 +1,218 @@
 @extends('layouts.client')
 
-@section('title', 'Sản phẩm - BeautyShop')
+@section('title','Sản phẩm - BeautyShop')
 
 @section('content')
+<div class="max-w-7xl mx-auto px-4 py-10">
 
-<!-- TIÊU ĐỀ TRANG SHOP -->
-<div class="text-center mb-12">
-    <h1 class="text-5xl font-extrabold text-gray-800 mb-4">
-        Tất cả sản phẩm
-    </h1>
-    <p class="text-xl text-gray-600">
-        Mỹ phẩm chính hãng – chỉ bán sản phẩm còn hạn sử dụng
-    </p>
-</div>
+<!-- ===================================================== -->
+<!-- =============== SLIDER BANNER (DB) ================== -->
+<!-- ===================================================== -->
+@if($sliders->count())
+<div class="relative w-full h-[420px] rounded-3xl overflow-hidden mb-20 shadow-lg">
 
-<!-- FORM TÌM KIẾM & LỌC -->
-<form method="GET" action="{{ route('shop') }}"
-      class="bg-white rounded-2xl shadow-lg p-8 mb-12">
+    <div id="slider" class="flex transition-transform duration-700 ease-in-out">
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        @foreach($sliders as $slider)
+            <a href="{{ $slider->link ?? '#' }}"
+               class="w-full h-[420px] flex-shrink-0 relative">
 
-        <!-- TÌM KIẾM -->
-        <div>
-            <label class="block text-sm font-bold text-gray-700 mb-2">
-                Tìm kiếm sản phẩm
-            </label>
-            <input type="text"
-                   name="keyword"
-                   value="{{ request('keyword') }}"
-                   placeholder="Nhập tên sản phẩm..."
-                   class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-pink-500">
-        </div>
+                <img
+                    src="{{ $slider->image_url }}"
+                    class="w-full h-[420px] object-cover"
+                    alt="{{ $slider->title }}"
+                >
 
-        <!-- DANH MỤC -->
-        <div>
-            <label class="block text-sm font-bold text-gray-700 mb-2">
-                Danh mục
-            </label>
-            <select name="category"
-                    class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-pink-500">
-                <option value="">Tất cả danh mục</option>
-                @foreach($categories as $c)
-                    <option value="{{ $c->id }}"
-                        {{ request('category') == $c->id ? 'selected' : '' }}>
-                        {{ $c->name }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+                @if($slider->title || $slider->subtitle)
+                <div class="absolute inset-0 bg-black/30 flex items-center">
+                    <div class="ml-16 text-white">
+                        <h1 class="text-5xl font-extrabold mb-4">
+                            {{ $slider->title }}
+                        </h1>
+                        <p class="text-xl mb-6">
+                            {{ $slider->subtitle }}
+                        </p>
+                        <span class="bg-pink-600 px-8 py-4 rounded-full font-bold shadow">
+                            Mua ngay →
+                        </span>
+                    </div>
+                </div>
+                @endif
 
-        <!-- THƯƠNG HIỆU -->
-        <div>
-            <label class="block text-sm font-bold text-gray-700 mb-2">
-                Thương hiệu
-            </label>
-            <select name="brand"
-                    class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-pink-500">
-                <option value="">Tất cả thương hiệu</option>
-                @foreach($brands as $b)
-                    <option value="{{ $b->id }}"
-                        {{ request('brand') == $b->id ? 'selected' : '' }}>
-                        {{ $b->name }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-
-        <!-- NÚT LỌC -->
-        <div class="flex items-end">
-            <button type="submit"
-                    class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg shadow">
-                🔍 Tìm kiếm & Lọc
-            </button>
-        </div>
-    </div>
-
-    @if(request()->hasAny(['keyword', 'category', 'brand']))
-        <div class="mt-6 text-center">
-            <a href="{{ route('shop') }}"
-               class="text-pink-600 hover:underline font-medium">
-                ✖ Xóa bộ lọc
             </a>
-        </div>
-    @endif
-</form>
+        @endforeach
 
-<!-- THỐNG KÊ -->
-@if($products->count())
-    <div class="mb-8 text-right text-gray-600">
-        Hiển thị {{ $products->firstItem() }} – {{ $products->lastItem() }}
-        / {{ $products->total() }} sản phẩm
     </div>
+</div>
 @endif
 
-<!-- GRID SẢN PHẨM -->
-<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 mb-16">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
 
-    @forelse($products as $product)
+        {{-- ================= BỘ LỌC ================= --}}
+        <aside>
+            <form method="GET"
+                  action="{{ route('shop') }}"
+                  class="bg-white p-5 rounded-xl shadow space-y-6">
 
-        <div class="relative">
-            {{-- CARD SẢN PHẨM --}}
-            @include('client.components.product-card', [
-                'product' => $product
-            ])
+                {{-- SEARCH --}}
+                <div>
+                    <h3 class="font-bold mb-2">🔍 Tìm kiếm</h3>
+                    <input type="text"
+                           name="keyword"
+                           value="{{ request('keyword') }}"
+                           class="w-full border rounded px-3 py-2"
+                           placeholder="Tên sản phẩm...">
+                </div>
 
-            {{-- BADGE HẠN SỬ DỤNG --}}
-            @if($product->expiry_status === 'Sắp hết hạn')
-                <span class="absolute top-3 left-3
-                             bg-yellow-400 text-black
-                             text-xs font-bold px-2 py-1 rounded">
-                    ⏰ Sắp hết hạn
-                </span>
-            @elseif($product->expiry_status === 'Còn hạn')
-                <span class="absolute top-3 left-3
-                             bg-green-600 text-white
-                             text-xs font-bold px-2 py-1 rounded">
-                    ✔ Còn hạn
-                </span>
+                {{-- BRAND --}}
+                <div>
+                    <h3 class="font-bold mb-2">🏷️ Thương hiệu</h3>
+                    <div class="space-y-1 text-sm max-h-40 overflow-auto">
+                        @foreach($brands as $b)
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox"
+                                   name="brand[]"
+                                   value="{{ $b->id }}"
+                                   {{ in_array($b->id,(array)request('brand'))?'checked':'' }}>
+                            {{ $b->name }}
+                        </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- PRICE --}}
+                <div>
+                    <h3 class="font-bold mb-2">💰 Mức giá</h3>
+                    <div class="space-y-1 text-sm">
+                        <label><input type="checkbox" name="price[]" value="under_100"
+                            {{ in_array('under_100',(array)request('price'))?'checked':'' }}> Dưới 100.000đ</label><br>
+                        <label><input type="checkbox" name="price[]" value="100_200"
+                            {{ in_array('100_200',(array)request('price'))?'checked':'' }}> 100 – 200k</label><br>
+                        <label><input type="checkbox" name="price[]" value="200_300"
+                            {{ in_array('200_300',(array)request('price'))?'checked':'' }}> 200 – 300k</label><br>
+                        <label><input type="checkbox" name="price[]" value="over_500"
+                            {{ in_array('over_500',(array)request('price'))?'checked':'' }}> Trên 500k</label>
+                    </div>
+                </div>
+
+                <button class="w-full bg-pink-600 hover:bg-pink-700 text-white py-2 rounded font-bold">
+                    Áp dụng lọc
+                </button>
+
+                @if(request()->query())
+                <a href="{{ route('shop') }}"
+                   class="block text-center text-sm text-gray-500 hover:underline">
+                    Xóa bộ lọc
+                </a>
+                @endif
+            </form>
+        </aside>
+
+        {{-- ================= SẢN PHẨM ================= --}}
+        <section class="lg:col-span-3">
+
+            {{-- THỐNG KÊ --}}
+            @if($products->count())
+            <div class="mb-6 text-sm text-gray-500">
+                Hiển thị {{ $products->firstItem() }} – {{ $products->lastItem() }}
+                / {{ $products->total() }} sản phẩm
+            </div>
             @endif
-        </div>
 
-    @empty
-        <div class="col-span-full text-center py-20">
-            <p class="text-2xl text-gray-600 mb-6">
-                Không có sản phẩm còn hạn phù hợp 😔
-            </p>
-            <a href="{{ route('shop') }}"
-               class="bg-pink-600 hover:bg-pink-700 text-white font-bold px-8 py-4 rounded-full shadow">
-                Xem tất cả sản phẩm
-            </a>
-        </div>
-    @endforelse
+            {{-- GRID --}}
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 auto-rows-fr">
 
+                @forelse($products as $product)
+                <div class="relative">
+
+                    {{-- BADGE --}}
+                    @if($product->stock > 0 && $product->stock <= 5)
+                        <span class="absolute top-2 left-2 bg-yellow-400 text-black
+                                     text-xs font-bold px-2 py-1 rounded z-10">
+                            ⚠ Sắp hết hàng
+                        </span>
+                    @elseif($product->stock > 5)
+                        <span class="absolute top-2 left-2 bg-green-600 text-white
+                                     text-xs font-bold px-2 py-1 rounded z-10">
+                            ✔ Còn hàng
+                        </span>
+                    @endif
+
+                    {{-- CARD --}}
+                    <a href="{{ route('product.show',$product->slug) }}"
+                       class="block bg-white rounded-xl shadow hover:shadow-lg transition
+                              overflow-hidden h-full flex flex-col">
+
+                        <img src="{{ asset('uploads/products/main/'.$product->image) }}"
+                             class="w-full h-44 object-cover">
+
+                        <div class="p-3 text-sm flex flex-col flex-1">
+
+                            {{-- NAME --}}
+                            <h3 class="font-semibold line-clamp-2 min-h-[40px]">
+                                {{ $product->name }}
+                            </h3>
+
+                            {{-- MÔ TẢ 2 DÒNG (LUÔN CHIẾM CHỖ) --}}
+                            <div class="min-h-[32px] mt-1">
+                                @if($product->short_description)
+                                    <p class="text-gray-500 text-xs line-clamp-2">
+                                        {{ $product->short_description }}
+                                    </p>
+                                @else
+                                    <span class="invisible text-xs">.</span>
+                                @endif
+                            </div>
+
+                            {{-- ĐẨY DƯỚI --}}
+                            <div class="mt-auto">
+
+                                {{-- GIÁ --}}
+                                <div class="text-pink-600 font-bold mt-2">
+                                    {{ number_format($product->display_price) }}đ
+                                </div>
+
+                                {{-- RATING --}}
+                                <div class="flex items-center gap-1 text-yellow-400 text-xs">
+                                    @for($i=1;$i<=5;$i++)
+                                        {{ $i <= round($product->average_rating ?? 0) ? '★' : '☆' }}
+                                    @endfor
+                                    <span class="text-gray-400">
+                                        ({{ $product->review_count ?? 0 }})
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                @empty
+                <div class="col-span-full text-center py-20 text-gray-500">
+                    Không có sản phẩm phù hợp 😔
+                </div>
+                @endforelse
+            </div>
+
+            {{-- PAGINATION --}}
+            <div class="mt-10 flex justify-center">
+                {{ $products->links('pagination::tailwind') }}
+            </div>
+
+        </section>
+    </div>
 </div>
-
-<!-- PHÂN TRANG -->
-<div class="flex justify-center">
-    {{ $products->appends(request()->query())->links('pagination::tailwind') }}
-</div>
-
 @endsection
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const slider = document.getElementById('slider');
+    if (!slider) return;
+
+    const slides = slider.children;
+    let index = 0;
+    const total = slides.length;
+
+    setInterval(() => {
+        index = (index + 1) % total;
+        slider.style.transform = `translateX(-${index * 100}%)`;
+    }, 5000); // 5 giây
+});
+</script>

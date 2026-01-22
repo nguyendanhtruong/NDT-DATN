@@ -12,16 +12,23 @@ use Illuminate\Support\Facades\DB;
 class InvoiceController extends Controller
 {
     /**
+     * ===============================
      * DANH SÁCH HÓA ĐƠN
+     * ===============================
      */
     public function index()
     {
-        $invoices = Invoice::latest()->paginate(20);
+        $invoices = Invoice::with('order')
+            ->latest()
+            ->paginate(20);
+
         return view('admin.invoices.index', compact('invoices'));
     }
 
     /**
+     * ===============================
      * CHI TIẾT HÓA ĐƠN
+     * ===============================
      */
     public function show(Invoice $invoice)
     {
@@ -30,31 +37,48 @@ class InvoiceController extends Controller
     }
 
     /**
-     * ===============================
-     * TẠO HÓA ĐƠN TỪ ĐƠN HÀNG
-     * ===============================
+     * ==================================================
+     * TẠO HÓA ĐƠN TỪ ĐƠN HÀNG (CHUẨN – KHÔNG LỖI)
+     * ==================================================
      */
     public function createFromOrder(Order $order)
     {
-        // ❌ Chỉ tạo khi đã giao hàng
+        // ❌ CHỈ TẠO KHI ĐÃ GIAO HÀNG
         if ($order->status !== 'delivered') {
-            return back()->with('error', 'Chỉ tạo hóa đơn khi đơn hàng đã giao');
+            return back()->with(
+                'error',
+                'Chỉ có thể tạo hóa đơn khi đơn hàng đã giao'
+            );
         }
 
-        // ❌ Đơn đã có hóa đơn
-        if ($order->invoice_id) {
-            return back()->with('error', 'Đơn hàng này đã có hóa đơn');
-        }
+        DB::beginTransaction();
 
-        DB::transaction(function () use ($order) {
+        try {
+            /**
+             * 🔒 LOCK ĐƠN HÀNG (CHỐNG TẠO TRÙNG)
+             */
+            $order = Order::where('id', $order->id)
+                ->lockForUpdate()
+                ->first();
 
-            // Lock đơn hàng tránh tạo trùng
-            $order->lockForUpdate();
+            // ❌ ĐƠN ĐÃ CÓ HÓA ĐƠN
+            if ($order->invoice_id) {
+                DB::rollBack();
+                return back()->with(
+                    'error',
+                    'Đơn hàng này đã có hóa đơn'
+                );
+            }
 
-            // TÍNH TOÁN
+            // LOAD CHI TIẾT
+            $order->load('details');
+
+            // 💰 TÍNH TẠM TÍNH
             $subtotal = $order->details->sum('subtotal');
 
-            // ✅ TẠO HÓA ĐƠN
+            /**
+             * ✅ TẠO HÓA ĐƠN
+             */
             $invoice = Invoice::create([
                 'invoice_code'     => 'HD' . now()->format('YmdHis'),
                 'order_id'         => $order->id,
@@ -75,7 +99,9 @@ class InvoiceController extends Controller
                 'created_by'       => Auth::id(),
             ]);
 
-            // ✅ CHI TIẾT HÓA ĐƠN
+            /**
+             * ✅ CHI TIẾT HÓA ĐƠN
+             */
             foreach ($order->details as $item) {
                 InvoiceDetail::create([
                     'invoice_id'    => $invoice->id,
@@ -88,16 +114,26 @@ class InvoiceController extends Controller
                 ]);
             }
 
-            // ✅ CẬP NHẬT ĐƠN HÀNG
+            /**
+             * 🔗 CẬP NHẬT ĐƠN HÀNG
+             */
             $order->update([
                 'invoice_id'     => $invoice->id,
-                'payment_status' => 'paid'
+                'payment_status' => 'paid',
             ]);
-        });
 
-        // 👉 UX tốt hơn: chuyển sang xem hóa đơn
-        return redirect()
-            ->route('admin.invoices.index')
-            ->with('success', 'Đã tạo hóa đơn thành công');
+            DB::commit();
+
+            return redirect()
+                ->route('admin.invoices.show', $invoice->id)
+                ->with('success', 'Đã tạo hóa đơn thành công');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with(
+                'error',
+                'Không thể tạo hóa đơn. Vui lòng thử lại!'
+            );
+        }
     }
 }
