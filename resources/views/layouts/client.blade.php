@@ -25,7 +25,7 @@
                text-white text-xl font-extrabold
                shadow-lg
                group-hover:scale-110 transition">
-        💄
+        NDT
     </div>
 
     <!-- TEXT -->

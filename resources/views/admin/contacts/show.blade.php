@@ -9,13 +9,17 @@
 <p><b>Điện thoại:</b> {{ $contact->phone }}</p>
 
 <div class="mt-4 p-4 bg-gray-100 rounded">
-{{ $contact->message }}
+    {{ $contact->message }}
 </div>
 
-<form method="POST" action="{{ route('admin.contacts.destroy',$contact) }}">
-@csrf @method('DELETE')
-<button class="mt-4 bg-red-600 text-white px-4 py-2 rounded">
-Xóa
-</button>
+<form method="POST" action="{{ route('admin.contacts.destroy', $contact->id) }}">
+    @csrf
+    @method('DELETE')
+
+    <button
+        onclick="return confirm('Xóa liên hệ này?')"
+        class="mt-4 bg-red-600 text-white px-4 py-2 rounded">
+        Xóa
+    </button>
 </form>
 @endsection

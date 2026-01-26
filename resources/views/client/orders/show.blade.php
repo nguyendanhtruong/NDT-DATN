@@ -133,10 +133,13 @@
 
         @foreach($order->details as $item)
         <div class="flex gap-6 items-center border-b py-6 last:border-0">
-            <img
-                src="{{ asset('uploads/products/main/'.$item->product_image) }}"
-                class="w-28 h-28 object-cover rounded-xl border"
-            >
+          <img
+    src="{{ $item->product_image
+            ? asset('uploads/products/main/'.$item->product_image)
+            : asset('uploads/products/main/no-image.png') }}"
+    class="w-28 h-28 object-cover rounded-xl border"
+>
+
 
             <div class="flex-1">
                 <h3 class="font-bold text-lg">

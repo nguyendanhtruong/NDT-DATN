@@ -28,7 +28,7 @@
         <!-- LOGO -->
         <div class="p-6 border-b">
             <div class="text-2xl font-extrabold text-pink-600">
-                💄 BeautyShop
+                NDT BeautyShop
             </div>
             <p class="text-xs text-gray-400 mt-1">
                 Trang quản trị hệ thống

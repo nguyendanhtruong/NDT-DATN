@@ -165,13 +165,27 @@
                             </div>
 
                             {{-- ĐẨY DƯỚI --}}
-                            <div class="mt-auto">
+                            <div class="mt-auto space-y-2">
 
                                 {{-- GIÁ --}}
                                 <div class="text-pink-600 font-bold mt-2">
                                     {{ number_format($product->display_price) }}đ
                                 </div>
 
+                                {{-- HẠN SỬ DỤNG --}}
+                                @if($product->expiry_status === 'Hết hạn')
+                                    <div class="text-xs text-red-600 font-semibold">
+                                        ❌ Hết hạn sử dụng
+                                    </div>
+                                @elseif($product->expiry_status === 'Sắp hết hạn')
+                                    <div class="text-xs text-yellow-600 font-semibold">
+                                        ⚠ HSD còn {{ $product->expiry_days_left }} ngày
+                                    </div>
+                                @elseif($product->expiry_status === 'Còn hạn')
+                                    <div class="text-xs text-gray-500">
+                                        HSD: {{ optional($product->nearest_expiry)->format('d/m/Y') }}
+                                    </div>
+                                @endif
                                 {{-- RATING --}}
                                 <div class="flex items-center gap-1 text-yellow-400 text-xs">
                                     @for($i=1;$i<=5;$i++)
@@ -181,7 +195,38 @@
                                         ({{ $product->review_count ?? 0 }})
                                     </span>
                                 </div>
+
+                                {{-- ADD TO CART --}}
+                                @auth
+                                    @if($product->stock > 0)
+                                        <form action="{{ route('cart.add', $product->id) }}"
+                                            method="POST">
+                                            @csrf
+                                            <input type="hidden" name="quantity" value="1">
+
+                                            <button type="submit"
+                                                    class="w-full bg-pink-600 hover:bg-pink-700
+                                                        text-white text-xs py-2 rounded-lg font-semibold
+                                                        transition flex items-center justify-center gap-1">
+                                                🛒 Thêm vào giỏ
+                                            </button>
+                                        </form>
+                                    @else
+                                        <button disabled
+                                                class="w-full bg-gray-300 text-gray-600
+                                                    text-xs py-2 rounded-lg cursor-not-allowed">
+                                            Hết hàng
+                                        </button>
+                                    @endif
+                                @else
+                                    <a href="{{ route('login') }}"
+                                    class="block w-full text-center bg-gray-200 hover:bg-gray-300
+                                            text-gray-700 text-xs py-2 rounded-lg font-semibold">
+                                        Đăng nhập để mua
+                                    </a>
+                                @endauth
                             </div>
+
                         </div>
                     </a>
                 </div>

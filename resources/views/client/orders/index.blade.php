@@ -3,60 +3,68 @@
 @section('title', 'Đơn hàng của tôi')
 
 @section('content')
-<div class="max-w-6xl mx-auto py-16 px-4">
-    <h1 class="text-5xl font-extrabold text-center mb-14 text-gray-800">
-        📦 Đơn hàng của tôi
+<div class="max-w-6xl mx-auto py-14 px-4">
+
+    <!-- TITLE -->
+    <h1 class="text-4xl md:text-5xl font-extrabold text-center mb-12 text-gray-800">
+        🛒 Đơn hàng của tôi
     </h1>
 
     @if($orders->count())
-        <div class="space-y-8">
+        <div class="space-y-6">
             @foreach($orders as $order)
-                <div class="bg-white rounded-3xl shadow-xl p-8 hover:shadow-2xl transition">
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all p-6 md:p-8">
 
-                        <!-- LEFT -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+
+                        <!-- MÃ + NGÀY -->
                         <div>
-                            <p class="text-lg font-semibold">
-                                Mã đơn:
-                                <span class="text-pink-600 font-extrabold">
-                                    {{ $order->order_code }}
-                                </span>
+                            <p class="text-sm text-gray-500">Mã đơn hàng</p>
+                            <p class="text-lg font-extrabold text-pink-600">
+                                #{{ $order->order_code }}
                             </p>
-
-                            <p class="text-gray-500 mt-1">
-                                Ngày đặt: {{ $order->created_at->format('d/m/Y H:i') }}
-                            </p>
-
-                            <p class="mt-2">
-                                Thanh toán:
-                                <span class="font-bold">
-                                    {{ strtoupper($order->payment_method) }}
-                                </span>
+                            <p class="text-sm text-gray-400 mt-1">
+                                {{ $order->created_at->format('d/m/Y H:i') }}
                             </p>
                         </div>
 
-                        <!-- CENTER -->
-                        <div class="text-center">
-                            <p class="text-gray-600">Tổng tiền</p>
-                            <p class="text-3xl font-extrabold text-pink-600">
+                        <!-- THANH TOÁN -->
+                        <div>
+                            <p class="text-sm text-gray-500">Thanh toán</p>
+                            <p class="font-semibold uppercase">
+                                {{ $order->payment_method }}
+                            </p>
+                        </div>
+
+                        <!-- TỔNG TIỀN -->
+                        <div class="md:text-center">
+                            <p class="text-sm text-gray-500">Tổng tiền</p>
+                            <p class="text-2xl font-extrabold text-pink-600">
                                 {{ number_format($order->total_amount) }}₫
                             </p>
                         </div>
 
-                        <!-- RIGHT -->
-                        <div class="flex flex-col items-center gap-4">
-                            {{-- Trạng thái --}}
-                            <span class="px-6 py-2 rounded-full text-white font-bold
+                        <!-- TRẠNG THÁI + ACTION -->
+                        <div class="flex md:flex-col md:items-end justify-between gap-4">
+
+                            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold text-white
                                 @if($order->status === 'pending') bg-yellow-500
                                 @elseif($order->status === 'confirmed') bg-blue-600
                                 @elseif($order->status === 'shipping') bg-purple-600
                                 @elseif($order->status === 'completed') bg-green-600
                                 @else bg-red-600 @endif">
+                                
+                                @if($order->status === 'pending') ⏳
+                                @elseif($order->status === 'confirmed') ✔️
+                                @elseif($order->status === 'shipping') 🚚
+                                @elseif($order->status === 'completed') 🎉
+                                @else ❌ @endif
+
                                 {{ ucfirst($order->status) }}
                             </span>
 
                             <a href="{{ route('orders.show', $order->id) }}"
-                               class="text-pink-600 font-bold hover:underline">
+                               class="text-pink-600 font-bold hover:underline text-sm">
                                 Xem chi tiết →
                             </a>
                         </div>
@@ -65,17 +73,20 @@
                 </div>
             @endforeach
         </div>
+
     @else
-        <div class="text-center py-24 bg-white rounded-3xl shadow-xl">
-            <i class="fas fa-box-open text-9xl text-gray-200 mb-8"></i>
-            <p class="text-3xl font-bold text-gray-600 mb-8">
+        <!-- EMPTY -->
+        <div class="bg-white rounded-2xl shadow-lg py-20 text-center">
+            <i class="fas fa-box-open text-8xl text-gray-200 mb-6"></i>
+            <p class="text-2xl font-bold text-gray-600 mb-6">
                 Bạn chưa có đơn hàng nào
             </p>
             <a href="{{ route('shop') }}"
-               class="inline-block bg-pink-600 text-white font-extrabold px-14 py-5 rounded-full text-xl">
-                Mua sắm ngay →
+               class="inline-flex items-center gap-2 bg-pink-600 hover:bg-pink-700 text-white font-bold px-10 py-4 rounded-full text-lg transition">
+                🛍️ Mua sắm ngay
             </a>
         </div>
     @endif
+
 </div>
 @endsection

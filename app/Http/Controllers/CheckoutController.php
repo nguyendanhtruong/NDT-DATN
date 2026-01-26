@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
 {
+    /* =========================
+        TRANG CHECKOUT
+    ========================= */
     public function index()
     {
         $carts = Cart::with('product')
@@ -18,18 +21,28 @@ class CheckoutController extends Controller
             ->get();
 
         if ($carts->isEmpty()) {
-            return redirect()->route('cart')->with('error', 'Giỏ hàng trống!');
+            return redirect()->route('cart.index')
+                ->with('error', 'Giỏ hàng trống!');
         }
 
-        $subtotal = $carts->sum(fn ($i) => $i->price_at_cart * $i->quantity);
+        $subtotal = $carts->sum(
+            fn ($item) => $item->price_at_cart * $item->quantity
+        );
+
         $shipping_fee = 30000;
         $total = $subtotal + $shipping_fee;
 
         return view('client.checkout.index', compact(
-            'carts', 'subtotal', 'shipping_fee', 'total'
+            'carts',
+            'subtotal',
+            'shipping_fee',
+            'total'
         ));
     }
 
+    /* =========================
+        XỬ LÝ ĐẶT HÀNG
+    ========================= */
     public function store(Request $request)
     {
         $request->validate([
@@ -37,7 +50,7 @@ class CheckoutController extends Controller
             'customer_phone'   => 'required|string|max:20',
             'customer_address' => 'required|string|max:500',
             'customer_email'   => 'nullable|email',
-            'payment_method'   => 'required|in:cod,bank_transfer',
+            'payment_method'   => 'required|in:cod,bank_transfer,momo',
             'note'             => 'nullable|string|max:1000',
         ]);
 
@@ -46,27 +59,33 @@ class CheckoutController extends Controller
             ->get();
 
         if ($carts->isEmpty()) {
-            return redirect()->route('cart')->with('error', 'Giỏ hàng trống!');
+            return redirect()->route('cart.index')
+                ->with('error', 'Giỏ hàng trống!');
         }
 
-        // ✅ KIỂM TRA TỒN KHO
+        /* ===== KIỂM TRA TỒN KHO ===== */
         foreach ($carts as $item) {
             if ($item->product->stock < $item->quantity) {
                 return back()->with(
                     'error',
-                    'Sản phẩm '.$item->product->name.' không đủ hàng trong kho'
+                    'Sản phẩm "' . $item->product->name . '" không đủ hàng trong kho'
                 );
             }
         }
 
-        $subtotal = $carts->sum(fn ($i) => $i->price_at_cart * $i->quantity);
+        $subtotal = $carts->sum(
+            fn ($item) => $item->price_at_cart * $item->quantity
+        );
+
         $shipping_fee = 30000;
         $total = $subtotal + $shipping_fee;
 
+        // mã đơn hàng
         $order_code = 'BG' . now()->format('YmdHis');
 
         DB::beginTransaction();
         try {
+            /* ===== TẠO ĐƠN HÀNG ===== */
             $order = Order::create([
                 'order_code'       => $order_code,
                 'user_id'          => Auth::id(),
@@ -83,6 +102,7 @@ class CheckoutController extends Controller
                 'note'             => $request->note,
             ]);
 
+            /* ===== CHI TIẾT ĐƠN HÀNG ===== */
             foreach ($carts as $item) {
                 OrderDetail::create([
                     'order_id'      => $order->id,
@@ -99,16 +119,54 @@ class CheckoutController extends Controller
                 $item->product->increment('sold', $item->quantity);
             }
 
+            // xoá giỏ hàng
             Cart::where('user_id', Auth::id())->delete();
 
             DB::commit();
 
+            /* ===== PHÂN LUỒNG THANH TOÁN ===== */
+            if ($request->payment_method === 'momo') {
+                // MoMo cá nhân (giả lập)
+                return redirect()->route('momo.payment', $order->id);
+            }
+
+            // COD / Bank transfer
             return redirect()->route('orders.success')
-                ->with('order_code', $order_code);
+                ->with('order_code', $order->order_code);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Thanh toán thất bại!');
+            return back()->with('error', 'Thanh toán thất bại, vui lòng thử lại!');
         }
+    }
+
+    /* =========================
+        MOMO CÁ NHÂN (GIẢ LẬP)
+    ========================= */
+    public function momoPayment(Order $order)
+    {
+        // chỉ cho thanh toán khi chưa trả tiền
+        if ($order->payment_status === 'paid') {
+            return redirect()->route('orders.success')
+                ->with('order_code', $order->order_code);
+        }
+
+        return view('client.checkout.momo', compact('order'));
+    }
+
+    public function momoConfirm(Order $order)
+    {
+        if ($order->payment_status === 'paid') {
+            return redirect()->route('orders.success')
+                ->with('order_code', $order->order_code);
+        }
+
+        $order->update([
+            'payment_status' => 'paid',
+            'status' => 'confirmed'
+        ]);
+
+        return redirect()->route('orders.success')
+            ->with('order_code', $order->order_code);
     }
 }

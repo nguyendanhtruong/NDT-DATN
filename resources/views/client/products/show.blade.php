@@ -122,17 +122,30 @@
                     @else Hết hàng
                     @endif
                 </span></div>
-                <div class="col-span-2">
-                    @if(!$expiryDate)
-                        <span class="text-gray-400 italic">⛔ Chưa cập nhật hạn sử dụng</span>
-                    @elseif($expiryStatus === 'expired')
-                        <span class="text-red-600 font-semibold">⛔ {{ $expiryText }}</span>
-                    @elseif($expiryStatus === 'warning')
-                        <span class="text-orange-500 font-semibold">⚠ {{ $expiryText }}</span>
+               <div class="col-span-2">
+                    @if(!$product->nearest_expiry)
+                        <span class="text-gray-400 italic">
+                            ⛔ Chưa cập nhật hạn sử dụng
+                        </span>
+
+                    @elseif($product->expiry_status === 'Hết hạn')
+                        <span class="text-red-600 font-semibold">
+                            ⛔ Hết hạn ({{ $product->nearest_expiry->format('d/m/Y') }})
+                        </span>
+
+                    @elseif($product->expiry_status === 'Sắp hết hạn')
+                        <span class="text-orange-500 font-semibold">
+                            ⚠ Sắp hết hạn — còn {{ $product->expiry_days_left }} ngày
+                            ({{ $product->nearest_expiry->format('d/m/Y') }})
+                        </span>
+
                     @else
-                        <span class="text-green-600 font-semibold">✔ {{ $expiryText }}</span>
+                        <span class="text-green-600 font-semibold">
+                            ✔ Còn hạn đến {{ $product->nearest_expiry->format('d/m/Y') }}
+                        </span>
                     @endif
-                </div>
+               </div>
+
             </div>
 
             @if($product->short_description)

@@ -174,8 +174,21 @@ Route::middleware('auth')->group(function () {
         Route::delete('/clear', [CartController::class, 'clear'])->name('clear');
     });
 
-    /* CHECKOUT */
-    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+   /* CHECKOUT */
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])
+    ->name('checkout.store');
+
+        /* ================= MOMO PAYMENT (CÁ NHÂN – GIẢ LẬP) ================= */
+        Route::get(
+            '/momo/payment/{order}',
+            [CheckoutController::class, 'momoPayment']
+        )->name('momo.payment');
+
+        Route::post(
+            '/momo/confirm/{order}',
+            [CheckoutController::class, 'momoConfirm']
+        )->name('momo.confirm');
 
     /* ORDERS */
     Route::prefix('orders')->name('orders.')->group(function () {
