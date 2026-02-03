@@ -39,7 +39,7 @@
 
                             {{-- SLOGAN --}}
                             <span class="mt-2 text-sm font-medium text-green-800 tracking-wide">
-                                BeautyShop
+                                Truongcosmetics
                             </span>
 
                             <span class="text-xs text-green-700">
@@ -87,7 +87,7 @@
                 {{-- NHÃN --}}
                 <div class="flex items-center gap-3 mb-3">
                     <span class="text-pink-600 font-semibold tracking-widest uppercase text-sm">
-                        Về BeautyShop
+                        Về Truongcosmetics
                     </span>
                     <span class="w-12 h-[2px] bg-pink-600"></span>
                 </div>

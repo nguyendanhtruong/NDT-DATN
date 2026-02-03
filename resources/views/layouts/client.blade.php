@@ -3,132 +3,144 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'BeautyStore-Nguyễn Danh Trường ')</title>
+    <title>@yield('title', 'Truongcosmetics - Nguyễn Danh Trường')</title>
 
+    <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- AlpineJS -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- FIX nháy Alpine -->
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
+
 <body class="bg-gray-100 font-sans">
 
 <!-- ================= HEADER ================= -->
 <header class="bg-white shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
 
-<!-- LOGO -->
-<a href="{{ route('home') }}" class="flex items-center gap-3 group">
+        <!-- LOGO -->
+        <a href="{{ route('home') }}" class="flex items-center gap-3 group">
+            <div
+                class="w-11 h-11 rounded-full
+                       bg-gradient-to-br from-pink-500 to-purple-600
+                       flex items-center justify-center
+                       text-white text-xl font-extrabold
+                       shadow-lg
+                       group-hover:scale-110 transition">
+                NDT
+            </div>
 
-    <!-- ICON -->
-    <div
-        class="w-11 h-11 rounded-full
-               bg-gradient-to-br from-pink-500 to-purple-600
-               flex items-center justify-center
-               text-white text-xl font-extrabold
-               shadow-lg
-               group-hover:scale-110 transition">
-        NDT
-    </div>
-
-    <!-- TEXT -->
-    <div class="leading-tight">
-        <div class="text-2xl font-extrabold tracking-wide text-pink-600">
-            Beauty<span class="text-gray-800">Store</span>
-        </div>
-        <div class="text-xs text-gray-500">
-            Mỹ phẩm chính hãng
-        </div>
-    </div>
-</a>
+            <div class="leading-tight">
+                <div class="text-2xl font-extrabold tracking-wide text-pink-600">
+                    Truong<span class="text-gray-800">cosmetics</span>
+                </div>
+                <div class="text-xs text-gray-500">
+                    Mỹ phẩm chính hãng
+                </div>
+            </div>
+        </a>
 
         <!-- MENU -->
-<nav class="hidden md:flex items-center gap-8 text-gray-700 font-medium">
-    <a href="{{ route('home') }}" class="hover:text-pink-600 transition">
-        Trang chủ
-    </a>
+        <nav class="hidden md:flex items-center gap-8 font-medium">
 
-  
-    <a href="{{ route('shop') }}" class="hover:text-pink-600 transition">
-        Sản phẩm
-    </a>
+            <a href="{{ route('home') }}"
+               class="relative pb-1 group {{ request()->routeIs('home') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Trang chủ
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('home') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
 
-    @auth
-        <a href="{{ route('orders.index') }}" class="hover:text-pink-600 transition">
-            Đơn hàng
-        </a>
-    @endauth
+            <a href="{{ route('shop') }}"
+               class="relative pb-1 group {{ request()->routeIs('shop*') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Sản phẩm
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('shop*') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
 
-    <a href="{{ route('blogs') }}" class="hover:text-pink-600 transition">
-        Blog
-    </a>
-       <a href="{{ route('about') }}" class="hover:text-pink-600 transition">
-        Giới thiệu
-    </a>
-    <a href="{{ route('contact') }}"
-           class="hover:text-pink-600 transition">
-    Liên hệ
-</a>
-</nav>
+            @auth
+            <a href="{{ route('orders.index') }}"
+               class="relative pb-1 group {{ request()->routeIs('orders*') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Đơn hàng
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('orders*') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
+            @endauth
 
+            <a href="{{ route('blogs') }}"
+               class="relative pb-1 group {{ request()->routeIs('blogs*') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Blog
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('blogs*') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
+
+            <a href="{{ route('about') }}"
+               class="relative pb-1 group {{ request()->routeIs('about') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Giới thiệu
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('about') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
+
+            <a href="{{ route('contact') }}"
+               class="relative pb-1 group {{ request()->routeIs('contact') ? 'text-pink-600 font-semibold' : 'text-gray-700 hover:text-pink-600' }}">
+                Liên hệ
+                <span class="absolute left-0 -bottom-1 h-[2px] bg-pink-600 transition-all
+                    {{ request()->routeIs('contact') ? 'w-full' : 'w-0 group-hover:w-full' }}"></span>
+            </a>
+        </nav>
 
         <!-- ACTIONS -->
         <div class="flex items-center gap-6">
 
-            {{-- ===== CHƯA ĐĂNG NHẬP ===== --}}
             @guest
-                <a href="{{ route('login') }}"
-                   class="text-gray-700 hover:text-pink-600 transition">
-                    Đăng nhập
-                </a>
-
+                <a href="{{ route('login') }}" class="text-gray-700 hover:text-pink-600">Đăng nhập</a>
                 <a href="{{ route('register') }}"
-                   class="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 transition">
+                   class="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700">
                     Đăng ký
                 </a>
             @endguest
 
-            {{-- ===== ĐÃ ĐĂNG NHẬP ===== --}}
             @auth
-                <!-- GIỎ HÀNG -->
+                <!-- CART -->
                 <a href="{{ route('cart.index') }}"
-                   class="relative text-2xl text-gray-700 hover:text-pink-600 transition">
-
+                   class="relative text-2xl text-gray-700 hover:text-pink-600">
                     <i class="fas fa-shopping-cart"></i>
-
                     @if(isset($cartCount) && $cartCount > 0)
-                        <span
-                            class="absolute -top-3 -right-3
-                                   bg-red-500 text-white text-xs font-bold
-                                   w-6 h-6 rounded-full
-                                   flex items-center justify-center">
+                        <span class="absolute -top-3 -right-3 bg-red-500 text-white text-xs
+                                     w-6 h-6 rounded-full flex items-center justify-center">
                             {{ $cartCount }}
                         </span>
                     @endif
                 </a>
 
                 <!-- PROFILE -->
-                <a href="{{ route('profile.index') }}"
-                   class="text-gray-700 hover:text-pink-600 transition"
-                   title="Hồ sơ cá nhân">
+                <a href="{{ route('profile.index') }}" class="text-gray-700 hover:text-pink-600">
                     <i class="fas fa-user-circle text-3xl"></i>
                 </a>
 
                 <!-- ADMIN -->
                 @if(auth()->user()->role === 'admin')
                     <a href="{{ route('admin.dashboard') }}"
-                       class="px-4 py-2 bg-black text-white rounded hover:bg-gray-800 transition font-medium">
+                       class="px-4 py-2 bg-black text-white rounded hover:bg-gray-800">
                         Quản trị
                     </a>
                 @endif
 
                 <!-- LOGOUT -->
-                <form action="{{ route('logout') }}" method="POST" class="inline">
+                <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit"
-                            class="text-red-600 hover:text-red-700 font-medium transition">
+                    <button class="text-red-600 hover:text-red-700 font-medium">
                         Đăng xuất
                     </button>
                 </form>
             @endauth
-
         </div>
     </div>
 </header>
@@ -144,122 +156,52 @@
 <footer class="bg-[#2f3e34] text-gray-200 mt-20">
     <div class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-4 gap-10">
 
-        <!-- THÔNG TIN CHUNG -->
         <div>
             <h3 class="text-lg font-bold mb-4">Thông tin chung</h3>
-
-            <p class="flex items-center gap-2 mb-2">
-                <i class="fa-solid fa-location-dot text-yellow-400"></i>
-                18A, Lê Trọng Tấn, Hà Đông
-            </p>
-
-            <p class="flex items-center gap-2 mb-2">
-                <i class="fa-solid fa-phone text-yellow-400"></i>
-                0797475264
-            </p>
-
-            <p class="flex items-center gap-2 mb-4">
-                <i class="fa-solid fa-envelope text-yellow-400"></i>
-                truong626215@gmail.com
-            </p>
-
-            <div class="flex gap-3">
-                <a href="#" class="w-9 h-9 flex items-center justify-center rounded-full bg-yellow-400 text-black">
-                    <i class="fab fa-facebook-f"></i>
-                </a>
-                <a href="#" class="w-9 h-9 flex items-center justify-center rounded-full bg-yellow-400 text-black">
-                    <i class="fab fa-twitter"></i>
-                </a>
-                <a href="#" class="w-9 h-9 flex items-center justify-center rounded-full bg-yellow-400 text-black">
-                    <i class="fab fa-youtube"></i>
-                </a>
-                <a href="#" class="w-9 h-9 flex items-center justify-center rounded-full bg-yellow-400 text-black">
-                    <i class="fab fa-linkedin-in"></i>
-                </a>
-            </div>
+            <p class="mb-2">📍 18A Lê Trọng Tấn, Hà Đông</p>
+            <p class="mb-2">📞 0797475264</p>
+            <p class="mb-4">✉️ truong626215@gmail.com</p>
         </div>
 
-        <!-- VỀ CHÚNG TÔI -->
         <div>
             <h3 class="text-lg font-bold mb-4">Về chúng tôi</h3>
             <ul class="space-y-2">
-                <li>
-                    <a href="{{ route('page.show','gioi-thieu') }}" class="hover:text-yellow-400">
-                        › Giới thiệu
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('page.show','chinh-sach') }}" class="hover:text-yellow-400">
-                        › Chính sách
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('blogs') }}" class="hover:text-yellow-400">
-                        › Tin tức
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('contact') }}" class="hover:text-yellow-400">
-                        › Liên hệ
-                    </a>
-                </li>
+                <li><a href="{{ route('page.show','gioi-thieu') }}" class="hover:text-yellow-400">Giới thiệu</a></li>
+                <li><a href="{{ route('page.show','chinh-sach') }}" class="hover:text-yellow-400">Chính sách</a></li>
+                <li><a href="{{ route('blogs') }}" class="hover:text-yellow-400">Tin tức</a></li>
+                <li><a href="{{ route('contact') }}" class="hover:text-yellow-400">Liên hệ</a></li>
             </ul>
         </div>
 
-        <!-- GIỜ LÀM VIỆC -->
         <div>
             <h3 class="text-lg font-bold mb-4">Giờ làm việc</h3>
-
-            <p class="mb-2">
-                <strong>Thứ 2 - Thứ 6</strong><br>
-                08:00 - 20:00
-            </p>
-
-            <p class="mb-2">
-                <strong>Thứ 7</strong><br>
-                08:00 - 23:00
-            </p>
-
-            <p class="font-semibold text-red-400">
-                Chủ nhật<br>Đóng cửa
-            </p>
+            <p>Thứ 2 – 6: 08:00 – 20:00</p>
+            <p>Thứ 7: 08:00 – 23:00</p>
+            <p class="text-red-400 font-semibold">Chủ nhật: Đóng cửa</p>
         </div>
 
-        <!-- LIÊN HỆ -->
         <div>
             <h3 class="text-lg font-bold mb-4">Liên hệ</h3>
-
-            <p class="mb-4">
-                Liên hệ với chúng tôi khi cần!!!
-            </p>
-
             <form action="{{ route('contact.store') }}" method="POST" class="flex">
                 @csrf
-                <input type="email"
-                       name="email"
-                       required
-                       placeholder="Your email"
-                       class="w-full px-4 py-2 rounded-l bg-gray-800 text-white focus:outline-none">
-
-                <button type="submit"
-                        class="px-4 py-2 bg-yellow-400 text-black font-semibold rounded-r hover:bg-yellow-500">
-                    Gửi đi
+                <input type="email" name="email" required
+                       class="w-full px-4 py-2 bg-gray-800 text-white rounded-l"
+                       placeholder="Email của bạn">
+                <button class="px-4 py-2 bg-yellow-400 text-black rounded-r font-semibold">
+                    Gửi
                 </button>
             </form>
         </div>
-
     </div>
 
-    <!-- COPYRIGHT -->
-    <div class="border-t border-gray-600 py-6 text-center text-sm text-gray-400">
-        <p class="text-white font-semibold text-lg">BeautyStore-Nguyễn Danh Trường </p>
-        <p>
-            © {{ date('Y') }} BeautyShop – Đồ án tốt nghiệp <br>
-            Nguyễn Danh Trường – 2210900071 – K22CNT4
-        </p>
+    <div class="border-t border-gray-600 py-6 text-center text-sm">
+        © {{ date('Y') }} Truongcosmetics – Đồ án tốt nghiệp<br>
+        Nguyễn Danh Trường – 2210900071 – K22CNT4
     </div>
 </footer>
 
+{{-- 🔥 CHO SCRIPT CỦA VIEW --}}
+@stack('scripts')
 
 </body>
 </html>

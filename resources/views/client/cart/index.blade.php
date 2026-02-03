@@ -1,6 +1,6 @@
 @extends('layouts.client')
 
-@section('title', 'Giỏ hàng - BeautyShop')
+@section('title', 'Giỏ hàng - Truongcosmetics')
 
 @section('content')
 <div class="min-h-screen bg-gradient-to-b from-pink-50/70 via-purple-50/50 to-white py-12 px-4">

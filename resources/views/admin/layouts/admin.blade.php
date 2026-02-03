@@ -25,15 +25,30 @@
     <!-- ================= SIDEBAR ================= -->
     <aside class="w-64 bg-white shadow-xl flex flex-col">
 
-        <!-- LOGO -->
-        <div class="p-6 border-b">
-            <div class="text-2xl font-extrabold text-pink-600">
-                NDT BeautyShop
-            </div>
-            <p class="text-xs text-gray-400 mt-1">
-                Trang quản trị hệ thống
-            </p>
+       <!-- LOGO -->
+<a href="{{ route('home') }}" class="flex items-center gap-3 group">
+
+    <!-- ICON -->
+    <div
+        class="w-11 h-11 rounded-full
+               bg-gradient-to-br from-pink-500 to-purple-600
+               flex items-center justify-center
+               text-white text-xl font-extrabold
+               shadow-lg
+               group-hover:scale-110 transition">
+        NDT
+    </div>
+
+    <!-- TEXT -->
+    <div class="leading-tight">
+        <div class="text-2xl font-extrabold tracking-wide text-pink-600">
+            Truong<span class="text-gray-800">cosmetics</span>
         </div>
+        <div class="text-xs text-gray-500">
+            Mỹ phẩm chính hãng
+        </div>
+    </div>
+</a>
 
         <!-- MENU -->
         <nav class="flex-1 px-4 py-6 space-y-1 text-sm text-gray-700 overflow-y-auto">
@@ -113,14 +128,28 @@
                 <i class="fa-solid fa-warehouse w-4"></i>
                 Phiếu nhập
             </a>
-
+           <!-- QUẢN LÝ TỒN KHO -->
             <a href="{{ route('admin.stock.index') }}"
-               class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100">
+            class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+            {{ request()->routeIs('admin.stock.index') ? 'menu-active' : '' }}">
                 <i class="fa-solid fa-boxes-stacked w-4"></i>
+                Quản lý tồn kho
+            </a>
+           <!-- LỊCH SỬ KHO TOÀN HỆ THỐNG -->
+            <a href="{{ route('admin.stock.history_all') }}"
+            class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+            {{ request()->routeIs('admin.stock.history_all') ? 'menu-active' : '' }}">
+                <i class="fa-solid fa-clock-rotate-left w-4"></i>
                 Lịch sử kho
             </a>
-
-            <!-- NỘI DUNG -->
+            <!-- BÁO CÁO KHO -->
+            <a href="{{ route('admin.stock.report') }}"
+            class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-100
+            {{ request()->routeIs('admin.stock.report') ? 'menu-active' : '' }}">
+                <i class="fa-solid fa-chart-column w-4"></i>
+                Báo cáo kho
+            </a>
+                        <!-- NỘI DUNG -->
             <div class="mt-6 text-gray-400 uppercase text-xs px-2">Nội dung</div>
 
             <a href="{{ route('admin.blogs.index') }}"

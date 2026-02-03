@@ -108,7 +108,7 @@
     </div>
 </div>
 
-<!-- ================= CHART JS ================= -->
+<!-- ================= CHART JS /biểu đồ ================= -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>

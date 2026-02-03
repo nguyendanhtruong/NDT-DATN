@@ -10,7 +10,9 @@
       class="bg-white p-6 rounded-xl shadow space-y-6">
 @csrf
 
-{{-- THÔNG TIN CHUNG --}}
+{{-- =====================================================
+    THÔNG TIN CHUNG
+===================================================== --}}
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     <div>
         <label class="font-semibold">Mã phiếu</label>
@@ -50,7 +52,12 @@
 
 <hr>
 
-{{-- CHI TIẾT SẢN PHẨM --}}
+{{-- =====================================================
+    CHI TIẾT SẢN PHẨM
+    GHI CHÚ:
+    - Chỉ nhập sản phẩm có SỐ LƯỢNG > 0
+    - Các dòng bỏ trống sẽ KHÔNG được xử lý
+===================================================== --}}
 <h3 class="text-lg font-bold">📦 Danh sách sản phẩm nhập</h3>
 
 <div class="overflow-x-auto">
@@ -66,18 +73,20 @@
 </thead>
 
 <tbody>
-@foreach($products as $product)
+@foreach($products as $index => $product)
 <tr class="border-t">
     <td class="p-3 font-semibold">
         {{ $product->name }}
+
+        {{-- ID sản phẩm (ẩn) --}}
         <input type="hidden"
-               name="products[{{ $product->id }}][product_id]"
+               name="products[{{ $index }}][product_id]"
                value="{{ $product->id }}">
     </td>
 
     <td class="p-3">
         <input type="number"
-               name="products[{{ $product->id }}][quantity]"
+               name="products[{{ $index }}][quantity]"
                min="0"
                class="w-full border rounded px-2 py-1"
                placeholder="0">
@@ -85,7 +94,7 @@
 
     <td class="p-3">
         <input type="number"
-               name="products[{{ $product->id }}][unit_price]"
+               name="products[{{ $index }}][unit_price]"
                min="0"
                class="w-full border rounded px-2 py-1"
                placeholder="0">
@@ -93,14 +102,14 @@
 
     <td class="p-3">
         <input type="text"
-               name="products[{{ $product->id }}][batch_number]"
+               name="products[{{ $index }}][batch_number]"
                class="w-full border rounded px-2 py-1"
                placeholder="VD: LOT-2025A">
     </td>
 
     <td class="p-3">
         <input type="date"
-               name="products[{{ $product->id }}][expiry_date]"
+               name="products[{{ $index }}][expiry_date]"
                class="w-full border rounded px-2 py-1">
     </td>
 </tr>
@@ -109,7 +118,9 @@
 </table>
 </div>
 
-{{-- ACTION --}}
+{{-- =====================================================
+    ACTION
+===================================================== --}}
 <div class="flex justify-end gap-3">
     <a href="{{ route('admin.purchase-orders.index') }}"
        class="px-6 py-2 rounded-lg border hover:bg-gray-100">

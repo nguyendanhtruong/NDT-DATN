@@ -6,68 +6,93 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\Brand;
 use App\Models\StockHistory;
+use App\Models\Slider;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use App\Models\Slider;
+
 class ProductController extends Controller
 {
-    /* ==========================
-     | DANH SÁCH SẢN PHẨM + BỘ LỌC
-     ========================== */
-   public function index(Request $request)
-{
-$sliders = Slider::where('status',1)
-    ->orderBy('id','desc')   // hoặc ->latest()
-    ->get();
+    /* =====================================================
+     | DANH SÁCH SẢN PHẨM + TÌM KIẾM + BỘ LỌC
+     ===================================================== */
+    public function index(Request $request)
+    {
+        /* ===== SLIDER ===== */
+        $sliders = Slider::where('status', 1)
+            ->orderByDesc('id')
+            ->get();
 
-    $query = Product::query()
-        ->active()
-        ->withCount('approvedReviews as review_count')
-        ->withAvg('approvedReviews as average_rating','rating');
+        /* ===== QUERY SẢN PHẨM ===== */
+        $query = Product::query()
+            ->active()
+            ->withCount('approvedReviews as review_count')
+            ->withAvg('approvedReviews as average_rating', 'rating');
 
-    /* ===== SEARCH ===== */
-    if ($request->filled('keyword')) {
-        $query->where('name','like','%'.$request->keyword.'%');
-    }
+        /* ===== TÌM KIẾM ===== */
+        if ($request->filled('keyword')) {
+            $query->where('name', 'like', '%' . trim($request->keyword) . '%');
+        }
 
-    /* ===== BRAND (checkbox) ===== */
-    if ($request->filled('brand')) {
-        $query->whereIn('brand_id', (array)$request->brand);
-    }
+        /* ===== LỌC DANH MỤC ===== */
+        if ($request->filled('category')) {
+            $query->where('category_id', (int) $request->category);
+        }
 
-    /* ===== PRICE FILTER ===== */
-    if ($request->filled('price')) {
-        $query->where(function ($q) use ($request) {
+        /* ===== LỌC THƯƠNG HIỆU ===== */
+        if ($request->filled('brand')) {
+            $query->whereIn(
+                'brand_id',
+                array_map('intval', (array) $request->brand)
+            );
+        }
 
-            $realPrice = "IFNULL(sale_price, price)";
+        /* ===== LỌC GIÁ (SLIDER) ===== */
+        $min = $request->filled('min_price')
+            ? max(0, (int) $request->min_price)
+            : null;
 
-            foreach ($request->price as $price) {
-                match ($price) {
-                    'under_100' => $q->orWhereRaw("$realPrice < 100000"),
-                    '100_200'   => $q->orWhereRaw("$realPrice BETWEEN 100000 AND 200000"),
-                    '200_300'   => $q->orWhereRaw("$realPrice BETWEEN 200000 AND 300000"),
-                    'over_500'  => $q->orWhereRaw("$realPrice > 500000"),
-                };
+        $max = $request->filled('max_price')
+            ? max(0, (int) $request->max_price)
+            : null;
+
+        if ($min !== null && $max !== null) {
+            if ($min > $max) {
+                [$min, $max] = [$max, $min];
             }
-        });
+
+            $query->whereRaw(
+                'IFNULL(sale_price, price) BETWEEN ? AND ?',
+                [$min, $max]
+            );
+        } elseif ($min !== null) {
+            $query->whereRaw(
+                'IFNULL(sale_price, price) >= ?',
+                [$min]
+            );
+        } elseif ($max !== null) {
+            $query->whereRaw(
+                'IFNULL(sale_price, price) <= ?',
+                [$max]
+            );
+        }
+
+        /* ===== PHÂN TRANG ===== */
+        $products = $query
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('client.products.index', [
+            'products'   => $products,
+            'brands'     => Brand::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
+            'sliders'    => $sliders,
+        ]);
     }
 
-    $products = $query
-        ->latest()
-        ->paginate(12)
-        ->withQueryString();
-
-    return view('client.products.index', [
-        'products'   => $products,
-        'brands'     => Brand::orderBy('name')->get(),
-        'categories' => Category::orderBy('name')->get(),
-        'sliders'    => $sliders,
-    ]);
-}
-
-    /* ==========================
+    /* =====================================================
      | CHI TIẾT SẢN PHẨM
-     ========================== */
+     ===================================================== */
     public function show($slug)
     {
         $product = Product::where('slug', $slug)
@@ -82,11 +107,11 @@ $sliders = Slider::where('status',1)
             ->withAvg('approvedReviews as average_rating', 'rating')
             ->firstOrFail();
 
-        /* ===== HẠN SỬ DỤNG (LÔ GẦN NHẤT) ===== */
+        /* ===== HẠN SỬ DỤNG ===== */
         $expiryDate = StockHistory::where('product_id', $product->id)
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', '>=', now())
-            ->orderBy('expiry_date', 'asc')
+            ->orderBy('expiry_date')
             ->value('expiry_date');
 
         $expiryStatus = null;
@@ -113,8 +138,8 @@ $sliders = Slider::where('status',1)
                 $q->where('category_id', $product->category_id)
                   ->orWhere('brand_id', $product->brand_id);
             })
-            ->withAvg('approvedReviews as average_rating', 'rating')
             ->withCount('approvedReviews as review_count')
+            ->withAvg('approvedReviews as average_rating', 'rating')
             ->limit(6)
             ->get();
 

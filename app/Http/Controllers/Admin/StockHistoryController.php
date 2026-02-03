@@ -14,22 +14,20 @@ class StockHistoryController extends Controller
     ============================ */
     public function index(Request $request)
     {
-        $query = StockHistory::with([
-            'product',
-            'creator'
-        ])->orderByDesc('created_at');
+        $query = StockHistory::with(['product', 'creator'])
+            ->orderByDesc('created_at');
 
-        // 🔍 Lọc theo sản phẩm
+        // 🔍 lọc theo sản phẩm
         if ($request->filled('product_id')) {
             $query->where('product_id', $request->product_id);
         }
 
-        // 🔍 Lọc theo loại nghiệp vụ
+        // 🔍 lọc theo loại nghiệp vụ
         if ($request->filled('reference_type')) {
             $query->where('reference_type', $request->reference_type);
         }
 
-        // 🔍 Lọc theo ngày
+        // 🔍 lọc theo ngày
         if ($request->filled('from_date')) {
             $query->whereDate('created_at', '>=', $request->from_date);
         }
@@ -38,13 +36,17 @@ class StockHistoryController extends Controller
             $query->whereDate('created_at', '<=', $request->to_date);
         }
 
-        $histories = $query->paginate(20)->withQueryString();
+        $histories = $query
+            ->paginate(20)
+            ->withQueryString();
 
-        $products = Product::orderBy('name')->get();
+        $products = Product::select('id','name')
+            ->orderBy('name')
+            ->get();
 
-        return view(
-            'admin.stock.history_all',
-            compact('histories', 'products')
-        );
+        return view('admin.stock.history_all', [
+            'histories' => $histories,
+            'products'  => $products,
+        ]);
     }
 }

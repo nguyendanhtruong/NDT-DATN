@@ -3,35 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập - Mỹ phẩm cao cấp</title>
+    <title>Đăng nhập - TruongCosmetics</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
+        body { font-family: 'Inter', sans-serif; }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-indigo-100 flex items-center justify-center px-4">
+
+<body class="min-h-screen bg-gradient-to-br from-pink-50 to-purple-100 flex items-center justify-center px-4">
 
 <div class="w-full max-w-md">
-    <!-- Card chính -->
-    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
-        <!-- Header với logo hoặc tiêu đề -->
-        <div class="bg-gradient-to-r from-pink-500 to-purple-600 py-8 px-10 text-center">
-            <h1 class="text-3xl font-bold text-white">NDT-BeautyStore </h1>
-            <p class="text-pink-100 mt-2 text-sm">Chào mừng quay trở lại!</p>
+
+    <!-- Card -->
+    <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+
+        <!-- Header -->
+        <div class="py-8 px-8 text-center border-b">
+            <h1 class="text-3xl font-bold text-purple-600">
+                Truong<span class="text-pink-500">Cosmetics</span>
+            </h1>
+            <p class="text-gray-500 mt-2 text-sm">
+                Đăng nhập để tiếp tục mua sắm
+            </p>
         </div>
 
-        <!-- Form đăng nhập -->
-        <div class="p-8 lg:p-10">
-            <h2 class="text-2xl font-semibold text-gray-800 text-center mb-8">Đăng nhập tài khoản</h2>
+        <!-- Content -->
+        <div class="p-8">
 
-            <!-- Hiển thị lỗi nếu có -->
+            <h2 class="text-xl font-semibold text-gray-800 text-center mb-6">
+                Đăng nhập tài khoản
+            </h2>
+
+            <!-- Errors -->
             @if ($errors->any())
-                <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                <div class="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
                     <ul class="list-disc list-inside">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -40,81 +48,87 @@
                 </div>
             @endif
 
-            <!-- Session status (sai mật khẩu, đăng xuất thành công, v.v.) -->
+            <!-- Status -->
             @if (session('status'))
-                <div class="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">
+                <div class="mb-5 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">
                     {{ session('status') }}
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="space-y-6">
+            <form method="POST" action="{{ route('login') }}" class="space-y-5">
                 @csrf
 
                 <!-- Email -->
                 <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                    <input 
-                        id="email"
-                        name="email" 
-                        type="email" 
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Email
+                    </label>
+                    <input
+                        type="email"
+                        name="email"
                         value="{{ old('email') }}"
-                        required 
+                        required
                         autofocus
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition duration-200"
-                        placeholder="nhập email của bạn">
-                    @error('email')
-                        <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
-                    @enderror
+                        placeholder="email@example.com"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg
+                               focus:ring-2 focus:ring-purple-400 focus:border-purple-400
+                               outline-none transition">
                 </div>
 
                 <!-- Password -->
                 <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Mật khẩu</label>
-                    <input 
-                        id="password"
-                        name="password" 
-                        type="password" 
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Mật khẩu
+                    </label>
+                    <input
+                        type="password"
+                        name="password"
                         required
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition duration-200"
-                        placeholder="••••••••">
-                    @error('password')
-                        <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
-                    @enderror
+                        placeholder="••••••••"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg
+                               focus:ring-2 focus:ring-purple-400 focus:border-purple-400
+                               outline-none transition">
                 </div>
 
-                <!-- Remember me & Quên mật khẩu -->
+                <!-- Options -->
                 <div class="flex items-center justify-between text-sm">
-                    <label class="flex items-center">
-                        <input type="checkbox" name="remember" class="rounded border-gray-300 text-purple-600 shadow-sm focus:ring-purple-500">
-                        <span class="ml-2 text-gray-600">Ghi nhớ đăng nhập</span>
+                    <label class="flex items-center gap-2 text-gray-600">
+                        <input type="checkbox" name="remember"
+                               class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                        Ghi nhớ
                     </label>
 
-                   <a href="{{ route('password.request') }}" class="text-purple-600 hover:text-purple-800 font-medium transition">
-                     Quên mật khẩu?
+                    <a href="{{ route('password.request') }}"
+                       class="text-purple-600 hover:underline">
+                        Quên mật khẩu?
                     </a>
                 </div>
 
-                <!-- Nút đăng nhập -->
-                <button type="submit" 
-                    class="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-pink-600 hover:to-purple-700 transform hover:scale-105 transition duration-300 shadow-lg">
+                <!-- Button -->
+                <button type="submit"
+                    class="w-full bg-purple-600 hover:bg-purple-700
+                           text-white font-semibold py-3 rounded-lg
+                           transition shadow">
                     Đăng nhập
                 </button>
             </form>
 
-            <!-- Đăng ký -->
-            <p class="text-center text-gray-600 mt-8 text-sm">
+            <!-- Register -->
+            <p class="text-center text-gray-600 text-sm mt-6">
                 Chưa có tài khoản?
-                <a href="{{ route('register') }}" class="text-purple-600 font-semibold hover:text-purple-800 transition">
+                <a href="{{ route('register') }}"
+                   class="text-purple-600 font-semibold hover:underline">
                     Đăng ký ngay
                 </a>
             </p>
         </div>
     </div>
 
-    <!-- Footer nhỏ -->
-    <p class="text-center text-gray-500 text-xs mt-8">
+    <!-- Footer -->
+    <p class="text-center text-gray-400 text-xs mt-6">
         © 2025 Nguyễn Danh Trường - 2210900071 - K22CNT4
     </p>
+
 </div>
 
 </body>

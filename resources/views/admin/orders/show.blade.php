@@ -123,12 +123,31 @@
         @endif
     @endif
 
-    {{-- ===== SHIPPING ===== --}}
-    @if($order->status === 'shipping')
-        <p class="text-blue-600 font-semibold">
-            🚚 Đang giao hàng – chờ khách xác nhận
-        </p>
-    @endif
+{{-- ===== ADMIN ĐÁNH DẤU ĐÃ GIAO ===== --}}
+@if(in_array($order->status, ['confirmed','shipping']))
+
+    <p class="text-blue-600 font-semibold mb-3">
+        🚚 {{ $order->status === 'confirmed'
+                ? 'Đơn đã xác nhận – chưa tạo vận đơn'
+                : 'Đang giao hàng'
+           }}
+    </p>
+
+    <form method="POST"
+          action="{{ route('admin.orders.update', $order) }}">
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="status" value="delivered">
+
+        <button
+            onclick="return confirm('Xác nhận đơn hàng đã giao thành công?')"
+            class="w-full bg-green-600 hover:bg-green-700
+                   text-white font-bold py-3 rounded-lg">
+            ✔ Đánh dấu đã giao
+        </button>
+    </form>
+@endif
+
 
     {{-- ===== DELIVERED ===== --}}
     @if($order->status === 'delivered')

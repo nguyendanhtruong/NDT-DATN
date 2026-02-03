@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderController extends Controller
 {
-    /* =========================
+    /* =====================================================
         DANH SÁCH PHIẾU NHẬP
-    ========================= */
+        - Hiển thị toàn bộ phiếu nhập
+        - Có nhà cung cấp + người tạo
+    ===================================================== */
     public function index()
     {
         $purchaseOrders = PurchaseOrder::with('supplier', 'creator')
@@ -26,41 +28,50 @@ class PurchaseOrderController extends Controller
         return view('admin.purchase_orders.index', compact('purchaseOrders'));
     }
 
-    /* =========================
+    /* =====================================================
         FORM TẠO PHIẾU NHẬP
-    ========================= */
+        - Chỉ lấy NCC + sản phẩm đang hoạt động
+    ===================================================== */
     public function create()
     {
         $suppliers = Supplier::where('status', 1)->get();
         $products  = Product::where('status', 1)->get();
 
-        return view(
-            'admin.purchase_orders.create',
-            compact('suppliers', 'products')
-        );
+        return view('admin.purchase_orders.create', compact('suppliers', 'products'));
     }
 
-    /* =========================
-        LƯU PHIẾU NHẬP
-    ========================= */
+    /* =====================================================
+        LƯU PHIẾU NHẬP (QUAN TRỌNG)
+        NGHIỆP VỤ CHUẨN:
+        - Cho phép nhập 1 / vài sản phẩm
+        - KHÔNG bắt nhập toàn bộ danh sách
+        - Chỉ lưu sản phẩm có quantity > 0
+        - KHÔNG nhập kho tại bước này
+    ===================================================== */
     public function store(Request $request)
     {
+        /* ===== VALIDATE THÔNG TIN CHUNG ===== */
         $request->validate([
             'purchase_code' => 'required|unique:purchase_orders,purchase_code',
             'supplier_id'   => 'nullable|exists:suppliers,id',
             'import_date'   => 'required|date',
-            'products'      => 'required|array|min:1',
-
-            'products.*.product_id'  => 'required|exists:products,id',
-            'products.*.quantity'    => 'required|integer|min:1',
-            'products.*.unit_price'  => 'required|numeric|min:0',
-            'products.*.expiry_date' => 'nullable|date|after:import_date',
-            'products.*.batch_number'=> 'nullable|string|max:50',
+            'products'      => 'required|array',
         ]);
 
-        DB::transaction(function () use ($request) {
+        /* ===== LỌC SẢN PHẨM THỰC SỰ ĐƯỢC NHẬP ===== */
+        $products = collect($request->products)
+            ->filter(function ($item) {
+                return isset($item['quantity']) && $item['quantity'] > 0;
+            })
+            ->values();
 
-            // 1️⃣ Tạo phiếu nhập
+        if ($products->isEmpty()) {
+            return back()->with('error', 'Vui lòng nhập ít nhất 1 sản phẩm');
+        }
+
+        DB::transaction(function () use ($request, $products) {
+
+            /* ===== 1️⃣ TẠO PHIẾU NHẬP (DRAFT) ===== */
             $purchaseOrder = PurchaseOrder::create([
                 'purchase_code' => $request->purchase_code,
                 'supplier_id'   => $request->supplier_id,
@@ -71,10 +82,19 @@ class PurchaseOrderController extends Controller
                 'created_by'    => Auth::id(),
             ]);
 
-            // 2️⃣ Chi tiết phiếu nhập
+            /* ===== 2️⃣ CHI TIẾT PHIẾU NHẬP ===== */
             $totalAmount = 0;
 
-            foreach ($request->products as $item) {
+            foreach ($products as $item) {
+
+                // Validate từng dòng (sau khi lọc)
+                validator($item, [
+                    'product_id'  => 'required|exists:products,id',
+                    'quantity'    => 'required|integer|min:1',
+                    'unit_price'  => 'required|numeric|min:0',
+                    'expiry_date' => 'nullable|date|after:import_date',
+                    'batch_number'=> 'nullable|string|max:50',
+                ])->validate();
 
                 $subtotal = $item['quantity'] * $item['unit_price'];
 
@@ -93,7 +113,7 @@ class PurchaseOrderController extends Controller
                 $totalAmount += $subtotal;
             }
 
-            // 3️⃣ Cập nhật tổng tiền
+            /* ===== 3️⃣ CẬP NHẬT TỔNG TIỀN ===== */
             $purchaseOrder->update([
                 'total_amount' => $totalAmount
             ]);
@@ -104,9 +124,9 @@ class PurchaseOrderController extends Controller
             ->with('success', '✅ Tạo phiếu nhập thành công');
     }
 
-    /* =========================
+    /* =====================================================
         CHI TIẾT PHIẾU NHẬP
-    ========================= */
+    ===================================================== */
     public function show(PurchaseOrder $purchaseOrder)
     {
         $purchaseOrder->load([
@@ -115,15 +135,13 @@ class PurchaseOrderController extends Controller
             'details.product'
         ]);
 
-        return view(
-            'admin.purchase_orders.show',
-            compact('purchaseOrder')
-        );
+        return view('admin.purchase_orders.show', compact('purchaseOrder'));
     }
 
-    /* =========================
+    /* =====================================================
         FORM SỬA PHIẾU NHẬP
-    ========================= */
+        - Không cho sửa nếu đã nhập kho
+    ===================================================== */
     public function edit(PurchaseOrder $purchaseOrder)
     {
         if ($purchaseOrder->status === 'imported') {
@@ -143,9 +161,12 @@ class PurchaseOrderController extends Controller
         );
     }
 
-    /* =========================
+    /* =====================================================
         CẬP NHẬT PHIẾU NHẬP
-    ========================= */
+        NGHIỆP VỤ:
+        - draft → imported : NHẬP KHO (CHỈ 1 LẦN)
+        - draft → cancelled
+    ===================================================== */
     public function update(Request $request, PurchaseOrder $purchaseOrder)
     {
         $request->validate([
@@ -157,7 +178,7 @@ class PurchaseOrderController extends Controller
 
             $oldStatus = $purchaseOrder->status;
 
-            // 1️⃣ Cập nhật phiếu
+            /* ===== 1️⃣ CẬP NHẬT PHIẾU ===== */
             $purchaseOrder->update([
                 'supplier_id' => $request->supplier_id,
                 'import_date' => $request->import_date,
@@ -165,17 +186,17 @@ class PurchaseOrderController extends Controller
                 'status'      => $request->status,
             ]);
 
-            // 2️⃣ CHỈ NHẬP KHO 1 LẦN DUY NHẤT
+            /* ===== 2️⃣ NHẬP KHO (CHỈ 1 LẦN DUY NHẤT) ===== */
             if ($oldStatus !== 'imported' && $request->status === 'imported') {
 
                 foreach ($purchaseOrder->details as $detail) {
 
                     $product = $detail->product;
 
-                    // 🔺 Cộng tồn kho
+                    // 🔺 CỘNG TỒN KHO
                     $product->increment('stock', $detail->quantity);
 
-                    // 🧾 Ghi lịch sử kho (CÓ HẠN SỬ DỤNG)
+                    // 🧾 GHI LỊCH SỬ KHO
                     StockHistory::create([
                         'product_id'      => $product->id,
                         'reference_type'  => 'import',
@@ -196,9 +217,10 @@ class PurchaseOrderController extends Controller
             ->with('success', '✅ Cập nhật phiếu nhập thành công');
     }
 
-    /* =========================
+    /* =====================================================
         XOÁ PHIẾU NHẬP
-    ========================= */
+        - Không cho xoá phiếu đã nhập kho
+    ===================================================== */
     public function destroy(PurchaseOrder $purchaseOrder)
     {
         if ($purchaseOrder->status === 'imported') {

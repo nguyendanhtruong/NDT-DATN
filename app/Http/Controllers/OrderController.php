@@ -13,9 +13,12 @@ use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
-    /* ==========================
-     | DANH SÁCH ĐƠN HÀNG USER
-     ========================== */
+    /* =====================================================
+     | DANH SÁCH ĐƠN HÀNG CỦA NGƯỜI DÙNG
+     | GHI CHÚ:
+     | - Chỉ lấy đơn hàng của user đang đăng nhập
+     | - Sắp xếp mới nhất trước
+     ===================================================== */
     public function index()
     {
         $orders = Order::where('user_id', Auth::id())
@@ -25,25 +28,38 @@ class OrderController extends Controller
         return view('client.orders.index', compact('orders'));
     }
 
-    /* ==========================
+    /* =====================================================
      | CHI TIẾT ĐƠN HÀNG
-     ========================== */
+     | GHI CHÚ:
+     | - User chỉ được xem đơn hàng của chính mình
+     | - Load chi tiết sản phẩm + thông tin giao hàng
+     ===================================================== */
     public function show(Order $order)
     {
         if ($order->user_id !== Auth::id()) {
             abort(403);
         }
 
-        $order->load(['details.product', 'shipping']);
+        $order->load([
+            'details.product',
+            'shipping'
+        ]);
 
         return view('client.orders.show', compact('order'));
     }
 
-    /* ==========================
+    /* =====================================================
      | ĐẶT HÀNG
-     ========================== */
+     | GHI CHÚ NGHIỆP VỤ:
+     | - Kiểm tra giỏ hàng
+     | - Kiểm tra tồn kho
+     | - Tạo đơn + chi tiết đơn
+     | - Trừ kho CHỈ 1 LẦN tại đây
+     | - Xoá giỏ hàng sau khi đặt thành công
+     ===================================================== */
     public function store(Request $request)
     {
+        /* ===== VALIDATE DỮ LIỆU ĐẶT HÀNG ===== */
         $validated = $request->validate([
             'customer_name'     => 'required|string|max:100',
             'customer_phone'    => 'required|string|max:20',
@@ -53,60 +69,40 @@ class OrderController extends Controller
             'note'              => 'nullable|string|max:1000',
         ]);
 
+        /* ===== LẤY GIỎ HÀNG ===== */
         $cartItems = Cart::with('product')
             ->where('user_id', Auth::id())
             ->get();
 
         if ($cartItems->isEmpty()) {
-            return redirect()
-                ->route('cart.index')
-                ->with('error', 'Giỏ hàng của bạn đang trống!');
+            return back()->with('error', 'Giỏ hàng trống');
         }
 
         DB::beginTransaction();
 
         try {
-            /* ========= KIỂM TRA HẠN SỬ DỤNG ========= */
+            /* ===== KIỂM TRA TỒN KHO ===== */
             foreach ($cartItems as $item) {
-                $product = $item->product;
-
-                if (!$product) {
-                    throw new \Exception('Sản phẩm không tồn tại');
-                }
-
-                // ❌ Không đủ tồn kho
-                if ($product->stock < $item->quantity) {
-                    throw new \Exception(
-                        "Sản phẩm {$product->name} không đủ tồn kho"
-                    );
-                }
-
-                // ❌ Kiểm tra có lô hàng hết hạn
-                $expired = StockHistory::where('product_id', $product->id)
-                    ->whereNotNull('expiry_date')
-                    ->whereDate('expiry_date', '<', now())
-                    ->exists();
-
-                if ($expired) {
-                    throw new \Exception(
-                        "Sản phẩm {$product->name} đã hết hạn sử dụng"
-                    );
+                if (
+                    !$item->product ||
+                    $item->product->stock < $item->quantity
+                ) {
+                    throw new \Exception('Sản phẩm không đủ tồn kho');
                 }
             }
 
-            /* ========= TÍNH TIỀN ========= */
+            /* ===== TÍNH TIỀN ===== */
             $subtotal = $cartItems->sum(
-                fn ($item) => $item->price_at_cart * $item->quantity
+                fn ($i) => $i->price_at_cart * $i->quantity
             );
+            $shippingFee = 30000;
+            $totalAmount = $subtotal + $shippingFee;
 
-            $shippingFee    = 30000;
-            $discountAmount = 0;
-            $totalAmount    = $subtotal + $shippingFee - $discountAmount;
-
-            /* ========= TẠO ĐƠN ========= */
+            /* ===== TẠO MÃ ĐƠN HÀNG ===== */
             $lastId = Order::lockForUpdate()->max('id') ?? 0;
             $orderCode = 'BG' . str_pad($lastId + 1, 6, '0', STR_PAD_LEFT);
 
+            /* ===== TẠO ĐƠN HÀNG ===== */
             $order = Order::create([
                 'order_code'       => $orderCode,
                 'user_id'          => Auth::id(),
@@ -116,15 +112,16 @@ class OrderController extends Controller
                 'customer_address' => $validated['customer_address'],
                 'total_amount'     => $totalAmount,
                 'shipping_fee'     => $shippingFee,
-                'discount_amount'  => $discountAmount,
+                'discount_amount'  => 0,
                 'payment_method'   => $validated['payment_method'],
                 'payment_status'   => 'unpaid',
-                'status'           => 'pending',
+                'status'           => 'pending', // trạng thái ban đầu
                 'note'             => $validated['note'] ?? null,
             ]);
 
-            /* ========= CHI TIẾT + TRỪ KHO ========= */
+            /* ===== TẠO CHI TIẾT ĐƠN + TRỪ KHO ===== */
             foreach ($cartItems as $item) {
+
                 $product = $item->product;
 
                 OrderDetail::create([
@@ -137,45 +134,42 @@ class OrderController extends Controller
                     'subtotal'      => $item->price_at_cart * $item->quantity,
                 ]);
 
+                // 🔥 TRỪ KHO THỰC
                 $product->decrement('stock', $item->quantity);
                 $product->increment('sold', $item->quantity);
-
-                StockHistory::create([
-                    'product_id'      => $product->id,
-                    'reference_type'  => 'sale',
-                    'reference_id'    => $order->id,
-                    'quantity_change' => -$item->quantity,
-                    'quantity_after'  => $product->stock,
-                    'note'            => "Bán theo đơn {$orderCode}",
-                ]);
             }
 
+            /* ===== XOÁ GIỎ HÀNG ===== */
             Cart::where('user_id', Auth::id())->delete();
 
             DB::commit();
 
             return redirect()
                 ->route('orders.show', $order)
-                ->with('success', '🎉 Đặt hàng thành công!');
+                ->with('success', '🎉 Đặt hàng thành công');
 
         } catch (\Exception $e) {
-
             DB::rollBack();
-            Log::error('[ORDER ERROR] ' . $e->getMessage());
-
+            Log::error($e->getMessage());
             return back()->with('error', $e->getMessage());
         }
     }
 
-    /* ==========================
+    /* =====================================================
      | USER HUỶ ĐƠN
-     ========================== */
+     | GHI CHÚ NGHIỆP VỤ:
+     | - Chỉ huỷ khi trạng thái = pending
+     | - Hoàn kho + ghi lịch sử kho
+     | - Cập nhật trạng thái = cancelled
+     ===================================================== */
     public function cancel(Order $order)
     {
-        if ($order->user_id !== Auth::id()) abort(403);
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
 
         if ($order->status !== 'pending') {
-            return back()->with('error', 'Chỉ huỷ khi đang chờ xác nhận');
+            return back()->with('error', 'Chỉ huỷ khi đơn đang chờ xác nhận');
         }
 
         DB::transaction(function () use ($order) {
@@ -184,54 +178,64 @@ class OrderController extends Controller
 
             foreach ($order->details as $item) {
                 if ($item->product) {
+
+                    // ✅ HOÀN KHO
                     $item->product->increment('stock', $item->quantity);
                     $item->product->decrement('sold', $item->quantity);
 
+                    // ✅ GHI LỊCH SỬ KHO
                     StockHistory::create([
                         'product_id'      => $item->product_id,
-                        'reference_type'  => 'return',
+                        'reference_type'  => StockHistory::TYPE_RETURN,
                         'reference_id'    => $order->id,
                         'quantity_change' => $item->quantity,
                         'quantity_after'  => $item->product->stock,
                         'note'            => "Khách huỷ đơn {$order->order_code}",
+                        'created_by'      => Auth::id(),
                     ]);
                 }
             }
 
             $order->update([
-                'status'         => 'cancelled',
+                'status' => 'cancelled',
                 'payment_status' => 'unpaid',
             ]);
         });
 
-        return back()->with('success', '✅ Huỷ đơn hàng thành công');
+        return back()->with('success', 'Huỷ đơn thành công');
     }
 
-    
-    /* ==========================
+    /* =====================================================
      | USER XÁC NHẬN ĐÃ NHẬN HÀNG
-     ========================== */
+     | GHI CHÚ NGHIỆP VỤ:
+     | - Chỉ xác nhận khi trạng thái = shipping
+     | - Ghi nhận nghiệp vụ bán
+     | - Cập nhật trạng thái = delivered
+     ===================================================== */
     public function confirmReceived(Order $order)
     {
-        if ($order->user_id !== Auth::id()) abort(403);
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
 
         if ($order->status !== 'shipping') {
-            return back()->with('error', 'Đơn hàng chưa ở trạng thái đang giao');
+            return back()->with('error', 'Đơn hàng chưa ở trạng thái giao');
         }
 
         DB::transaction(function () use ($order) {
 
-            $order->load('shipping');
+            // ✅ GHI NHẬN DOANH THU
+            $order->recordSaleIfNeeded();
 
             $order->update([
-                'status'         => 'delivered',
+                'status' => 'delivered',
                 'payment_status' => 'paid',
             ]);
 
             if ($order->shipping) {
                 $order->shipping->update([
                     'shipping_status' => 'delivered',
-                    'delivered_at'    => now(),
+                    'delivered_at' => now(),
                 ]);
             }
         });

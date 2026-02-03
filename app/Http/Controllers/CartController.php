@@ -10,7 +10,15 @@ use Illuminate\Support\Facades\Auth;
 class CartController extends Controller
 {
     /**
+     * =====================================================
      * HIỂN THỊ GIỎ HÀNG
+     * GHI CHÚ:
+     * - Lấy toàn bộ sản phẩm trong giỏ của người dùng hiện tại
+     * - Tính tổng tiền dựa trên:
+     *   price_at_cart * quantity
+     * - price_at_cart là giá tại thời điểm thêm vào giỏ,
+     *   không bị ảnh hưởng khi giá sản phẩm thay đổi sau này
+     * =====================================================
      */
     public function index()
     {
@@ -26,20 +34,37 @@ class CartController extends Controller
     }
 
     /**
-     * THÊM VÀO GIỎ
+     * =====================================================
+     * THÊM VÀO GIỎ HÀNG (CỘNG DỒN SỐ LƯỢNG)
+     * GHI CHÚ THIẾT KẾ:
+     * - Trang danh sách sản phẩm KHÔNG cho chọn số lượng
+     *   → mặc định quantity = 1
+     * - Trang chi tiết sản phẩm có thể truyền quantity
+     * - Nếu sản phẩm đã tồn tại trong giỏ → cộng dồn số lượng
+     * - Luôn kiểm tra tồn kho trước khi thêm
+     * =====================================================
      */
-    public function add($productId)
+    public function add(Request $request, $productId)
     {
+        // Lấy sản phẩm đang hoạt động
         $product = Product::active()->findOrFail($productId);
 
-        if ($product->stock < 1) {
-            return back()->with('error', 'Sản phẩm đã hết hàng!');
+        // Lấy số lượng từ form (mặc định = 1)
+        // Phù hợp với thiết kế trang danh sách sản phẩm
+        $qty = max(1, (int) $request->quantity);
+
+        // Kiểm tra tồn kho trước khi thêm
+        if ($qty > $product->stock) {
+            return back()->with('error', 'Số lượng vượt quá tồn kho!');
         }
 
+        // Giá tại thời điểm thêm vào giỏ
+        // Ưu tiên giá khuyến mãi nếu có
         $price = $product->sale_price > 0
             ? $product->sale_price
             : $product->price;
 
+        // Lấy hoặc tạo mới sản phẩm trong giỏ hàng
         $cartItem = Cart::firstOrCreate(
             [
                 'user_id'    => Auth::id(),
@@ -47,21 +72,29 @@ class CartController extends Controller
             ],
             [
                 'price_at_cart' => $price,
-                'quantity'      => 0,
+                'quantity'      => 0, // khởi tạo = 0 để cộng dồn
             ]
         );
 
-        if ($cartItem->quantity + 1 > $product->stock) {
+        // Kiểm tra tổng số lượng sau khi cộng
+        if ($cartItem->quantity + $qty > $product->stock) {
             return back()->with('error', 'Số lượng vượt quá tồn kho!');
         }
 
-        $cartItem->increment('quantity');
+        // 👉 CỘNG DỒN SỐ LƯỢNG
+        $cartItem->increment('quantity', $qty);
 
         return back()->with('success', 'Đã thêm vào giỏ hàng!');
     }
 
     /**
-     * CẬP NHẬT SỐ LƯỢNG
+     * =====================================================
+     * CẬP NHẬT SỐ LƯỢNG TRONG GIỎ
+     * GHI CHÚ:
+     * - Chỉ thao tác tại trang giỏ hàng
+     * - Người dùng có thể tăng / giảm số lượng
+     * - Bắt buộc kiểm tra tồn kho
+     * =====================================================
      */
     public function update(Request $request, $cartId)
     {
@@ -74,22 +107,27 @@ class CartController extends Controller
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
+        // Không cho vượt quá tồn kho
         if ($request->quantity > $cartItem->product->stock) {
             return back()->with('error', 'Số lượng vượt quá tồn kho!');
         }
 
+        // Cập nhật số lượng mới
         $cartItem->update([
             'quantity' => $request->quantity
         ]);
 
-       return redirect()
-        ->route('cart.index')
-        ->with('success', 'Cập nhật giỏ hàng thành công!');
-
+        return redirect()
+            ->route('cart.index')
+            ->with('success', 'Cập nhật giỏ hàng thành công!');
     }
 
     /**
-     * XOÁ 1 SẢN PHẨM
+     * =====================================================
+     * XOÁ 1 SẢN PHẨM KHỎI GIỎ
+     * GHI CHÚ:
+     * - Chỉ xoá sản phẩm thuộc giỏ hàng của user hiện tại
+     =====================================================
      */
     public function remove($cartId)
     {
@@ -101,7 +139,11 @@ class CartController extends Controller
     }
 
     /**
-     * XOÁ TOÀN BỘ
+     * =====================================================
+     * XOÁ TOÀN BỘ GIỎ HÀNG
+     * GHI CHÚ:
+     * - Sử dụng khi người dùng muốn làm trống giỏ
+     =====================================================
      */
     public function clear()
     {

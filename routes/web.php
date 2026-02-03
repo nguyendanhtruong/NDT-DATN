@@ -260,6 +260,12 @@ Route::middleware(['auth','admin'])
         Route::get('stock/{product}/history',
             [StockController::class, 'history']
         )->name('stock.history');
+        Route::get('stock-report', 
+            [\App\Http\Controllers\Admin\StockReportController::class, 'index']
+        )->name('stock.report');
+        Route::get('stock-history',
+            [\App\Http\Controllers\Admin\StockHistoryController::class, 'index']
+        )->name('stock.history_all');
 
         Route::resource('blogs', AdminBlogController::class);
         Route::resource('sliders', SliderController::class);

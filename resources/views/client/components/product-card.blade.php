@@ -1,8 +1,8 @@
 <div class="relative bg-white rounded-2xl shadow
             hover:shadow-2xl transition overflow-hidden
-            group flex flex-col">
+            group flex flex-col h-full w-full">
 
-    {{-- BADGE TRẠNG THÁI --}}
+    {{-- ================= BADGE TRẠNG THÁI ================= --}}
     @if($product->stock == 0)
         <span class="absolute top-3 left-3 z-10
                      bg-gray-500 text-white text-xs font-bold
@@ -23,38 +23,45 @@
         </span>
     @endif
 
-    {{-- IMAGE --}}
+    {{-- ================= IMAGE ================= --}}
     <a href="{{ route('product.show',$product->slug) }}"
-       class="overflow-hidden block">
+       class="block h-[224px] bg-white
+              flex items-center justify-center
+              overflow-hidden">
         <img
             src="{{ $product->image
                 ? asset('uploads/products/main/'.$product->image)
                 : 'https://via.placeholder.com/400x400?text=No+Image' }}"
             alt="{{ $product->name }}"
-            class="w-full h-56 object-cover
-                   group-hover:scale-110 transition duration-300">
+            class="max-w-full max-h-full
+                   object-contain
+                   transition duration-300
+                   group-hover:scale-105">
     </a>
 
-    {{-- CONTENT --}}
+    {{-- ================= CONTENT ================= --}}
     <div class="p-5 flex flex-col flex-1">
 
         {{-- NAME --}}
-        <h3 class="font-bold text-base mb-1 line-clamp-2 min-h-[40px]">
+        <h3 class="font-bold text-base mb-1
+                   line-clamp-2 min-h-[40px]">
             <a href="{{ route('product.show',$product->slug) }}"
                class="hover:text-pink-600 transition">
                 {{ $product->name }}
             </a>
         </h3>
 
-        {{-- MÔ TẢ NGẮN 2 DÒNG --}}
+        {{-- SHORT DESCRIPTION --}}
         @if($product->short_description)
-        <p class="text-gray-500 text-sm line-clamp-2 min-h-[36px] mb-2">
+        <p class="text-gray-500 text-sm
+                  line-clamp-2 min-h-[36px] mb-2">
             {{ $product->short_description }}
         </p>
         @endif
 
-        {{-- ĐÁNH GIÁ --}}
-        <div class="flex items-center gap-1 text-yellow-400 text-sm mb-2">
+        {{-- RATING --}}
+        <div class="flex items-center gap-1
+                    text-yellow-400 text-sm mb-2">
             @for($i=1;$i<=5;$i++)
                 {{ $i <= round($product->average_rating ?? 0) ? '★' : '☆' }}
             @endfor
@@ -79,18 +86,21 @@
             @endif
         </div>
 
-        {{-- ACTION --}}
-        <div class="mt-auto flex justify-between items-center border-t pt-3">
+        {{-- ================= ACTION ================= --}}
+        <div class="mt-auto flex justify-between
+                    items-center border-t pt-3">
 
             <a href="{{ route('product.show',$product->slug) }}"
-               class="text-pink-600 font-semibold text-sm hover:underline">
+               class="text-pink-600 font-semibold
+                      text-sm hover:underline">
                 Xem chi tiết →
             </a>
 
             {{-- CART --}}
             @auth
                 @if($product->stock > 0)
-                <form method="POST" action="{{ route('cart.add',$product->id) }}">
+                <form method="POST"
+                      action="{{ route('cart.add',$product->id) }}">
                     @csrf
                     <button
                         title="Thêm vào giỏ"

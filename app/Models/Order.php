@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-
-// ✅ IMPORT ĐẦY ĐỦ – HẾT LỖI IDE
+use Illuminate\Support\Facades\Auth;
+use App\Models\StockHistory;
 use App\Models\Shipping;
 use App\Models\Invoice;
 
@@ -57,13 +57,13 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Vận đơn (1–1) */
+    /** Vận đơn */
     public function shipping(): HasOne
     {
         return $this->hasOne(Shipping::class, 'order_id');
     }
 
-    /** Hóa đơn (1–1 – CHUẨN) */
+    /** Hóa đơn */
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class, 'order_id');
@@ -73,7 +73,7 @@ class Order extends Model
      | ACCESSORS
      ====================== */
 
-    /** Tạm tính (chưa ship, chưa giảm) */
+    /** Tạm tính */
     public function getSubtotalAttribute(): float
     {
         return max(
@@ -86,7 +86,7 @@ class Order extends Model
         );
     }
 
-    /** Text trạng thái đơn hàng */
+    /** Text trạng thái đơn */
     public function getStatusTextAttribute(): string
     {
         return match ($this->status) {
@@ -108,13 +108,13 @@ class Order extends Model
         }
 
         return match ($this->shipping->shipping_status) {
-            'created'     => 'Đã tạo vận đơn',
-            'picked'      => 'Đã lấy hàng',
-            'in_transit'  => 'Đang giao',
-            'delivered'   => 'Giao thành công',
-            'failed'      => 'Giao thất bại',
-            'returned'    => 'Hoàn hàng',
-            default       => ucfirst($this->shipping->shipping_status),
+            'created'    => 'Đã tạo vận đơn',
+            'picked'     => 'Đã lấy hàng',
+            'in_transit' => 'Đang giao',
+            'delivered'  => 'Giao thành công',
+            'failed'     => 'Giao thất bại',
+            'returned'   => 'Hoàn hàng',
+            default      => ucfirst($this->shipping->shipping_status),
         };
     }
 
@@ -122,27 +122,61 @@ class Order extends Model
      | BUSINESS HELPERS
      ====================== */
 
-    /** Có được tạo vận đơn không */
     public function canCreateShipping(): bool
     {
         return !$this->shipping && $this->status === 'confirmed';
     }
 
-    /** Đơn đã giao */
     public function isDelivered(): bool
     {
         return $this->status === 'delivered';
     }
 
-    /** Đơn đang giao */
     public function isShipping(): bool
     {
         return $this->status === 'shipping';
     }
 
-    /** Có thể tạo hóa đơn */
     public function canCreateInvoice(): bool
     {
         return $this->isDelivered() && !$this->invoice;
+    }
+
+    /* ======================
+     | CORE BUSINESS LOGIC
+     ====================== */
+
+    /**
+     * ✅ Ghi nghiệp vụ bán hàng (SALE)
+     * - Chỉ ghi khi đơn đã DELIVERED
+     * - Chỉ ghi 1 lần duy nhất
+     * - Không trừ kho
+     */
+    public function recordSaleIfNeeded(): void
+    {
+        $this->loadMissing('details.product');
+
+        foreach ($this->details as $detail) {
+
+            if (!$detail->product) continue;
+
+            $exists = StockHistory::where('reference_type', StockHistory::TYPE_SALE)
+                ->where('reference_id', $this->id)
+                ->where('product_id', $detail->product_id)
+                ->exists();
+
+            if ($exists) continue;
+
+            StockHistory::create([
+                'product_id'      => $detail->product_id,
+                'reference_type'  => StockHistory::TYPE_SALE,
+                'reference_id'    => $this->id,
+                'quantity_change' => -$detail->quantity,
+                'quantity_after'  => $detail->product->stock, // đã trừ khi đặt
+                'note'            => 'Bán hàng - Đơn ' . $this->order_code,
+                'created_by'      => Auth::id(), // admin hoặc user
+                'created_at'      => now(),
+            ]);
+        }
     }
 }

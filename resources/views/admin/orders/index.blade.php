@@ -103,31 +103,49 @@
 
             <td>{{ $order->created_at->format('d/m/Y') }}</td>
 
-            <td class="flex gap-3 justify-center">
+          <td class="flex gap-3 justify-center flex-wrap">
 
-                <a href="{{ route('admin.orders.show', $order) }}"
-                   class="text-pink-600 hover:underline font-semibold">
-                    Chi tiết
-                </a>
+    <a href="{{ route('admin.orders.show', $order) }}"
+       class="text-pink-600 hover:underline font-semibold">
+        Chi tiết
+    </a>
 
-                @if(!$order->shipping && $order->status === 'confirmed')
-                    <a href="{{ route('admin.shippings.create', $order) }}"
-                       class="text-blue-600 hover:underline font-semibold">
-                        Tạo vận đơn
-                    </a>
-                @endif
+    {{-- TẠO VẬN ĐƠN --}}
+    @if(!$order->shipping && $order->status === 'confirmed')
+        <a href="{{ route('admin.shippings.create', $order) }}"
+           class="text-blue-600 hover:underline font-semibold">
+            Tạo vận đơn
+        </a>
+    @endif
 
-                <form action="{{ route('admin.orders.destroy', $order) }}"
-                      method="POST"
-                      onsubmit="return confirm('Xoá đơn hàng này?')">
-                    @csrf
-                    @method('DELETE')
-                    <button class="text-red-600 hover:underline font-semibold">
-                        Xoá
-                    </button>
-                </form>
+    {{-- ADMIN ĐÁNH DẤU ĐÃ GIAO --}}
+    @if(in_array($order->status, ['confirmed','shipping']))
+        <form method="POST"
+              action="{{ route('admin.orders.update', $order) }}"
+              onsubmit="return confirm('Xác nhận đơn hàng đã giao thành công?')">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="status" value="delivered">
 
-            </td>
+            <button class="text-green-600 hover:underline font-semibold">
+                Đã giao
+            </button>
+        </form>
+    @endif
+
+    {{-- XOÁ --}}
+    <form action="{{ route('admin.orders.destroy', $order) }}"
+          method="POST"
+          onsubmit="return confirm('Xoá đơn hàng này?')">
+        @csrf
+        @method('DELETE')
+        <button class="text-red-600 hover:underline font-semibold">
+            Xoá
+        </button>
+    </form>
+
+</td>
+
         </tr>
         @empty
         <tr>
